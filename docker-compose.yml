@@ -1,0 +1,146 @@
+
+
+# ─────────────────────────────────────────────────────────────────
+# NETWORKS
+# All services talk to each other by service name (e.g. "mysql",
+# "rabbitmq") instead of IP addresses. Docker's internal DNS
+# resolves service names automatically within this network.
+# ─────────────────────────────────────────────────────────────────
+networks:
+  taskqueue-net:
+    driver: bridge
+
+# ─────────────────────────────────────────────────────────────────
+# VOLUMES
+# Named volumes persist data between container restarts.
+# Without this, every "docker compose down" destroys your DB.
+# ─────────────────────────────────────────────────────────────────
+volumes:
+  mysql-data:
+  rabbitmq-data:
+
+services:
+
+  # ───────────────────────────────────────────────────────────────
+  # MYSQL 8
+  # ───────────────────────────────────────────────────────────────
+  mysql:
+    image: mysql:8.0
+    container_name: taskqueue-mysql
+    restart: unless-stopped           # Auto-restart on crash, not on manual stop
+    environment:
+      MYSQL_ROOT_PASSWORD: rootpassword
+      MYSQL_DATABASE: taskqueue_db
+      MYSQL_USER: taskuser
+      MYSQL_PASSWORD: taskpassword
+    ports:
+      - "3306:3306"                   # Expose so you can connect via DBeaver/IntelliJ
+    volumes:
+      - mysql-data:/var/lib/mysql     # Persist DB files across restarts
+      - ./init.sql:/docker-entrypoint-initdb.d/init.sql  # Auto-run schema on first start
+    networks:
+      - taskqueue-net
+    healthcheck:
+      # mysqladmin ping is faster and more reliable than a full connection check.
+      # interval: how often to check | timeout: max wait | retries: failures before "unhealthy"
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "taskuser", "-ptaskpassword"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s               # Grace period before health checks begin
+
+  # ───────────────────────────────────────────────────────────────
+  # RABBITMQ 3 with Management UI
+  # ───────────────────────────────────────────────────────────────
+  rabbitmq:
+    image: rabbitmq:3.13-management   # "-management" tag includes the web UI at :15672
+    container_name: taskqueue-rabbitmq
+    restart: unless-stopped
+    environment:
+      RABBITMQ_DEFAULT_USER: guest
+      RABBITMQ_DEFAULT_PASS: guest
+      RABBITMQ_DEFAULT_VHOST: /
+    ports:
+      - "5672:5672"                   # AMQP protocol port (Spring Boot connects here)
+      - "15672:15672"                 # Management web UI (open in browser)
+    volumes:
+      - rabbitmq-data:/var/lib/rabbitmq
+    networks:
+      - taskqueue-net
+    healthcheck:
+      # rabbitmq-diagnostics check_port_connectivity checks if AMQP port is accepting connections.
+      # This is more accurate than just checking if the process is running.
+      test: ["CMD", "rabbitmq-diagnostics", "check_port_connectivity"]
+      interval: 15s
+      timeout: 10s
+      retries: 5
+      start_period: 40s
+
+  # ───────────────────────────────────────────────────────────────
+  # PRODUCER SERVICE
+  # depends_on with condition: service_healthy means Docker will
+  # NOT start the producer until MySQL AND RabbitMQ pass their
+  # health checks. This prevents "connection refused" startup errors.
+  # ───────────────────────────────────────────────────────────────
+  task-producer:
+    build:
+      context: ./task-producer         # Dockerfile location
+      dockerfile: Dockerfile
+    container_name: taskqueue-producer
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    environment:
+      # Spring datasource — uses service name "mysql" as host
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/taskqueue_db?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+      SPRING_DATASOURCE_USERNAME: taskuser
+      SPRING_DATASOURCE_PASSWORD: taskpassword
+      # RabbitMQ — uses service name "rabbitmq" as host
+      SPRING_RABBITMQ_HOST: rabbitmq
+      SPRING_RABBITMQ_PORT: 5672
+      SPRING_RABBITMQ_USERNAME: guest
+      SPRING_RABBITMQ_PASSWORD: guest
+      # Spring profile
+      SPRING_PROFILES_ACTIVE: docker
+    depends_on:
+      mysql:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    networks:
+      - taskqueue-net
+
+  # ───────────────────────────────────────────────────────────────
+  # WORKER SERVICE
+  # We use "deploy.replicas" to run multiple worker instances.
+  # Run: docker compose up --scale task-worker=3
+  # RabbitMQ distributes messages across all consumers on a queue
+  # using round-robin by default (we'll cover this in Phase 3).
+  # ───────────────────────────────────────────────────────────────
+  task-worker:
+    build:
+      context: ./task-worker
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/taskqueue_db?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+      SPRING_DATASOURCE_USERNAME: taskuser
+      SPRING_DATASOURCE_PASSWORD: taskpassword
+      SPRING_RABBITMQ_HOST: rabbitmq
+      SPRING_RABBITMQ_PORT: 5672
+      SPRING_RABBITMQ_USERNAME: guest
+      SPRING_RABBITMQ_PASSWORD: guest
+      SPRING_PROFILES_ACTIVE: docker
+      # Each worker instance gets a unique ID from hostname (Docker sets this automatically)
+      WORKER_ID: ${HOSTNAME:-worker-default}
+    depends_on:
+      mysql:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      task-producer:
+        condition: service_started     # Worker just needs producer to have started, not be healthy
+    networks:
+      - taskqueue-net
+    # Note: No port mapping — workers are internal services.
+    # They don't expose HTTP endpoints to the outside world.

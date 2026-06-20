@@ -1,0 +1,78 @@
+# ============================================================
+# Task Worker Service - Application Configuration
+# ============================================================
+server:
+  port: 8081                          # Producer 8080 pe hai, worker 8081 pe
+
+spring:
+  application:
+    name: task-worker
+
+  # ── Database Configuration ──────────────────────────────
+  datasource:
+    url: jdbc:mysql://localhost:3306/taskqueue_db?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+    username: taskuser
+    password: taskpassword
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    hikari:
+      pool-name: WorkerHikariPool
+      maximum-pool-size: 10           # Worker ke liye DB connections
+      minimum-idle: 3
+      connection-timeout: 30000
+
+  # ── JPA Configuration ───────────────────────────────────
+  jpa:
+    hibernate:
+      ddl-auto: none                  # Worker DB create nahi karega - Producer already bana chuka hai
+    show-sql: false                   # Production mein false rakho
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.MySQLDialect
+        format_sql: true
+
+  # ── RabbitMQ Configuration ──────────────────────────────
+  rabbitmq:
+    host: localhost
+    port: 5672
+    username: guest
+    password: guest
+    virtual-host: /
+    listener:
+      simple:
+        acknowledge-mode: manual      # 🔑 CRITICAL: Manual ack - message tab delete hoga jab successfully process ho
+        prefetch-count: 1             # 🔑 CRITICAL: Ek worker ek hi message lega - fair load balancing
+        retry:
+          enabled: false              # Hum custom retry karenge
+        concurrency: 2                # Ek consumer instance mein 2 threads
+        max-concurrency: 5            # Scale up kar sakta hai
+
+# ── Worker Specific Configuration ──────────────────────────
+worker:
+  processing:
+    simulate-delay-ms: 2000           # Task processing ka simulated time (2 seconds)
+    email-delay-ms: 3000
+    report-delay-ms: 5000             # Reports zyada time leti hain
+    notification-delay-ms: 1000
+  retry:
+    max-attempts: 3                   # Max 3 baar try karega
+    initial-delay-ms: 1000            # Pehli retry 1 second baad
+    multiplier: 2.0                   # Exponential backoff: 1s, 2s, 4s
+
+# ── Actuator (Health Check + Monitoring) ───────────────────
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,rabbitmq
+  endpoint:
+    health:
+      show-details: always
+
+# ── Logging Configuration ──────────────────────────────────
+logging:
+  level:
+    com.taskqueue.worker: DEBUG       # Apna code - DEBUG
+    org.springframework.amqp: INFO
+    org.hibernate.SQL: WARN           # SQL queries hide karo
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level [WorkerID:%X{workerId}] %logger{36} - %msg%n"

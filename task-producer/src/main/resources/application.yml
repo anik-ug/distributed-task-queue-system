@@ -1,0 +1,126 @@
+# ================================================================
+# task-producer application.yml
+# Spring Boot reads this automatically from src/main/resources/
+#
+# WHY YAML OVER application.properties?
+# YAML supports nested structure which maps naturally to how
+# Spring Boot groups its config (spring.datasource.*, etc.)
+# ================================================================
+
+spring:
+  application:
+    name: task-producer
+
+  # ──────────────────────────────────────────────────────────────
+  # DATABASE — JPA / Hibernate / MySQL
+  # ──────────────────────────────────────────────────────────────
+  datasource:
+    # For LOCAL development (not Docker) — connect to localhost
+    # Docker Compose overrides this via environment variables
+    url: jdbc:mysql://localhost:3306/taskqueue_db?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+    username: taskuser
+    password: taskpassword
+    driver-class-name: com.mysql.cj.jdbc.Driver
+
+    # HikariCP Connection Pool (default in Spring Boot 3+)
+    # HikariCP is the fastest Java connection pool available.
+    hikari:
+      pool-name: ProducerHikariPool
+      maximum-pool-size: 10       # Max DB connections in the pool
+      minimum-idle: 5             # Keep at least 5 idle connections ready
+      connection-timeout: 30000   # 30s: max wait time to get a connection
+      idle-timeout: 600000        # 10min: idle connections are closed after this
+      max-lifetime: 1800000       # 30min: connections are recycled after this
+
+  jpa:
+    hibernate:
+      # IMPORTANT: use "validate" in production — never "create" or "create-drop"
+      # validate → Hibernate checks that your entities match the schema
+      # update  → Hibernate auto-modifies the schema (dangerous in production)
+      # create  → Drops and recreates all tables on every start (destroys data!)
+      # none    → No schema management (we manage with init.sql)
+      ddl-auto: none
+    show-sql: false               # Set to true for debugging SQL queries
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.MySQL8Dialect
+        format_sql: true          # Makes logged SQL human-readable
+
+  # ──────────────────────────────────────────────────────────────
+  # RABBITMQ CONNECTION
+  # ──────────────────────────────────────────────────────────────
+  rabbitmq:
+    host: localhost               # Overridden by Docker Compose env var
+    port: 5672
+    username: guest
+    password: guest
+    virtual-host: /              # Default vhost — think of it like a namespace
+
+    # Connection listener retry — if RabbitMQ isn't ready, Spring will retry
+    listener:
+      simple:
+        # How many messages a single consumer pulls from the queue at once.
+        # prefetch: 1 means "give me one message, wait for ACK, then give me another"
+        # This is critical for fair dispatch across multiple workers (Phase 3)
+        prefetch: 1
+        # Acknowledge mode: manual (we control when to ACK) or auto
+        acknowledge-mode: manual
+        # How many concurrent consumer threads per listener container
+        concurrency: 1
+        max-concurrency: 5
+
+    # Connection timeout and recovery settings
+    connection-timeout: 15000    # 15 seconds
+
+# ──────────────────────────────────────────────────────────────
+# PRODUCER-SPECIFIC CONFIG
+# Custom properties — we inject these with @Value or @ConfigurationProperties
+# ──────────────────────────────────────────────────────────────
+taskqueue:
+  rabbitmq:
+    exchange:
+      name: task.exchange         # Direct exchange name
+    queues:
+      email: email.queue
+      report: report.queue
+      notification: notification.queue
+      dead-letter: dead.letter.queue
+    routing-keys:
+      email: email
+      report: report
+      notification: notification
+    dlx:                          # Dead Letter Exchange
+      name: task.dlx.exchange
+
+# ──────────────────────────────────────────────────────────────
+# SERVER CONFIG
+# ──────────────────────────────────────────────────────────────
+server:
+  port: 8080
+  # Return structured JSON error responses (not HTML Whitelabel Error Page)
+  error:
+    include-message: always
+    include-binding-errors: always
+
+# ──────────────────────────────────────────────────────────────
+# ACTUATOR — Expose health endpoint for Docker healthcheck
+# ──────────────────────────────────────────────────────────────
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  endpoint:
+    health:
+      show-details: always
+
+# ──────────────────────────────────────────────────────────────
+# LOGGING
+# ──────────────────────────────────────────────────────────────
+logging:
+  level:
+    com.taskqueue: DEBUG          # Our code — debug level
+    org.springframework.amqp: INFO
+    org.hibernate.SQL: WARN       # SQL logs — only warnings
+  pattern:
+    console: "%d{HH:mm:ss} [%thread] %-5level %logger{36} — %msg%n"

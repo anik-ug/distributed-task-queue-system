@@ -1,0 +1,188 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project version="4">
+  <component name="AutoImportSettings">
+    <option name="autoReloadType" value="SELECTIVE" />
+  </component>
+  <component name="ChangeListManager">
+    <list default="true" id="3fee1324-d01a-418d-bd67-623fd8c4c81a" name="Changes" comment="Initial commit: Phase 2 - Distributed Task Queue System">
+      <change afterPath="$PROJECT_DIR$/.idea/compiler.xml" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/.idea/encodings.xml" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/.idea/jarRepositories.xml" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/.idea/misc.xml" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/.idea/modules.xml" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/.idea/vcs.xml" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/docker-compose.yml" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/init.sql" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/task-producer/.gitignore" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/task-producer/Dockerfile" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/task-producer/pom.xml" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/task-producer/src/main/java/com/taskqueue/producer/TaskProducerApplication.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/task-producer/src/main/java/com/taskqueue/producer/config/RabbitMQConfig.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/task-producer/src/main/java/com/taskqueue/producer/config/SwaggerConfig.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/task-producer/src/main/java/com/taskqueue/producer/controller/TaskController.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/task-producer/src/main/java/com/taskqueue/producer/dto/TaskRequest.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/task-producer/src/main/java/com/taskqueue/producer/dto/TaskResponse.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/task-producer/src/main/java/com/taskqueue/producer/entity/Task.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/task-producer/src/main/java/com/taskqueue/producer/enums/TaskStatus.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/task-producer/src/main/java/com/taskqueue/producer/enums/TaskType.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/task-producer/src/main/java/com/taskqueue/producer/exception/GlobalExceptionHandler.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/task-producer/src/main/java/com/taskqueue/producer/exception/TaskNotFoundException.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/task-producer/src/main/java/com/taskqueue/producer/messaging/TaskPublisher.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/task-producer/src/main/java/com/taskqueue/producer/repository/TaskRepository.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/task-producer/src/main/java/com/taskqueue/producer/service/TaskService.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/task-producer/src/main/resources/application.yml" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/task-producer/target/classes/application.yml" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/task-producer/target/classes/com/taskqueue/producer/TaskProducerApplication.class" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/task-producer/target/classes/com/taskqueue/producer/config/RabbitMQConfig.class" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/task-producer/target/classes/com/taskqueue/producer/config/SwaggerConfig.class" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/task-producer/target/classes/com/taskqueue/producer/controller/TaskController.class" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/task-producer/target/classes/com/taskqueue/producer/dto/TaskRequest$TaskRequestBuilder.class" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/task-producer/target/classes/com/taskqueue/producer/dto/TaskRequest.class" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/task-producer/target/classes/com/taskqueue/producer/dto/TaskResponse$TaskResponseBuilder.class" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/task-producer/target/classes/com/taskqueue/producer/dto/TaskResponse.class" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/task-producer/target/classes/com/taskqueue/producer/entity/Task$TaskBuilder.class" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/task-producer/target/classes/com/taskqueue/producer/entity/Task.class" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/task-producer/target/classes/com/taskqueue/producer/enums/TaskStatus.class" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/task-producer/target/classes/com/taskqueue/producer/enums/TaskType.class" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/task-producer/target/classes/com/taskqueue/producer/exception/GlobalExceptionHandler.class" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/task-producer/target/classes/com/taskqueue/producer/exception/TaskNotFoundException.class" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/task-producer/target/classes/com/taskqueue/producer/messaging/TaskPublisher$1.class" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/task-producer/target/classes/com/taskqueue/producer/messaging/TaskPublisher.class" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/task-producer/target/classes/com/taskqueue/producer/repository/TaskRepository.class" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/task-producer/target/classes/com/taskqueue/producer/service/TaskService$1.class" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/task-producer/target/classes/com/taskqueue/producer/service/TaskService.class" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/task-producer/target/maven-status/maven-compiler-plugin/compile/default-compile/createdFiles.lst" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/task-producer/target/maven-status/maven-compiler-plugin/compile/default-compile/inputFiles.lst" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/task-producer/target/maven-status/maven-compiler-plugin/testCompile/default-testCompile/createdFiles.lst" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/task-producer/target/maven-status/maven-compiler-plugin/testCompile/default-testCompile/inputFiles.lst" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/task-worker/.idea/compiler.xml" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/task-worker/.idea/encodings.xml" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/task-worker/.idea/jarRepositories.xml" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/task-worker/.idea/misc.xml" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/task-worker/.idea/workspace.xml" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/task-worker/Dockerfile" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/task-worker/pom.xml" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/task-worker/src/main/java/com/taskqueue/worker/TaskWorkerApplication.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/task-worker/src/main/java/com/taskqueue/worker/config/RabbitMQConfig.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/task-worker/src/main/java/com/taskqueue/worker/config/WorkerConfig.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/task-worker/src/main/java/com/taskqueue/worker/consumer/EmailTaskConsumer.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/task-worker/src/main/java/com/taskqueue/worker/consumer/NotificationTaskConsumer.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/task-worker/src/main/java/com/taskqueue/worker/consumer/ReportTaskConsumer.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/task-worker/src/main/java/com/taskqueue/worker/controller/WorkerHealthController.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/task-worker/src/main/java/com/taskqueue/worker/dto/TaskMessage.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/task-worker/src/main/java/com/taskqueue/worker/entity/Task.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/task-worker/src/main/java/com/taskqueue/worker/entity/TaskLog.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/task-worker/src/main/java/com/taskqueue/worker/exception/TaskProcessingException.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/task-worker/src/main/java/com/taskqueue/worker/processor/EmailProcessor.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/task-worker/src/main/java/com/taskqueue/worker/processor/NotificationProcessor.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/task-worker/src/main/java/com/taskqueue/worker/processor/ReportProcessor.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/task-worker/src/main/java/com/taskqueue/worker/repository/TaskLogRepository.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/task-worker/src/main/java/com/taskqueue/worker/repository/TaskRepository.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/task-worker/src/main/java/com/taskqueue/worker/service/TaskStatusService.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/task-worker/src/main/resources/application.yml" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/task-worker/target/classes/application.yml" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/task-worker/target/classes/com/taskqueue/worker/TaskWorkerApplication.class" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/task-worker/target/classes/com/taskqueue/worker/config/RabbitMQConfig.class" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/task-worker/target/classes/com/taskqueue/worker/config/WorkerConfig.class" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/task-worker/target/classes/com/taskqueue/worker/consumer/EmailTaskConsumer.class" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/task-worker/target/classes/com/taskqueue/worker/consumer/NotificationTaskConsumer.class" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/task-worker/target/classes/com/taskqueue/worker/consumer/ReportTaskConsumer.class" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/task-worker/target/classes/com/taskqueue/worker/controller/WorkerHealthController.class" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/task-worker/target/classes/com/taskqueue/worker/dto/TaskMessage$TaskMessageBuilder.class" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/task-worker/target/classes/com/taskqueue/worker/dto/TaskMessage.class" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/task-worker/target/classes/com/taskqueue/worker/entity/Task$TaskBuilder.class" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/task-worker/target/classes/com/taskqueue/worker/entity/Task$TaskStatus.class" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/task-worker/target/classes/com/taskqueue/worker/entity/Task.class" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/task-worker/target/classes/com/taskqueue/worker/entity/TaskLog$TaskLogBuilder.class" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/task-worker/target/classes/com/taskqueue/worker/entity/TaskLog.class" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/task-worker/target/classes/com/taskqueue/worker/exception/TaskProcessingException.class" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/task-worker/target/classes/com/taskqueue/worker/processor/EmailProcessor.class" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/task-worker/target/classes/com/taskqueue/worker/processor/NotificationProcessor.class" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/task-worker/target/classes/com/taskqueue/worker/processor/ReportProcessor.class" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/task-worker/target/classes/com/taskqueue/worker/repository/TaskLogRepository.class" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/task-worker/target/classes/com/taskqueue/worker/repository/TaskRepository.class" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/task-worker/target/classes/com/taskqueue/worker/service/TaskStatusService.class" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/task-worker/target/maven-status/maven-compiler-plugin/compile/default-compile/createdFiles.lst" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/task-worker/target/maven-status/maven-compiler-plugin/compile/default-compile/inputFiles.lst" afterDir="false" />
+    </list>
+    <option name="SHOW_DIALOG" value="false" />
+    <option name="HIGHLIGHT_CONFLICTS" value="true" />
+    <option name="HIGHLIGHT_NON_ACTIVE_CHANGELIST" value="false" />
+    <option name="LAST_RESOLUTION" value="IGNORE" />
+  </component>
+  <component name="FileTemplateManagerImpl">
+    <option name="RECENT_TEMPLATES">
+      <list>
+        <option value="Class" />
+      </list>
+    </option>
+  </component>
+  <component name="Git.Settings">
+    <option name="RECENT_GIT_ROOT_PATH" value="$PROJECT_DIR$" />
+  </component>
+  <component name="HighlightingSettingsPerFile">
+    <setting file="file://$PROJECT_DIR$/task-producer/src/main/java/com/taskqueue/producer/service/TaskService.java" root0="SKIP_HIGHLIGHTING" />
+  </component>
+  <component name="ProblemsViewState">
+    <option name="selectedTabId" value="CurrentFile" />
+  </component>
+  <component name="ProjectColorInfo">{
+  &quot;associatedIndex&quot;: 1
+}</component>
+  <component name="ProjectId" id="3E8Y3GOfttxNXPGOBQoAOyzRAE1" />
+  <component name="ProjectLevelVcsManager" settingsEditedManually="true" />
+  <component name="ProjectViewState">
+    <option name="hideEmptyMiddlePackages" value="true" />
+    <option name="showLibraryContents" value="true" />
+  </component>
+  <component name="PropertiesComponent"><![CDATA[{
+  "keyToString": {
+    "Application.TaskProducerApplication.executor": "Run",
+    "RunOnceActivity.ShowReadmeOnStart": "true",
+    "git-widget-placeholder": "main",
+    "kotlin-language-version-configured": "true",
+    "last_opened_file_path": "/Users/anikkumar/distributed-task-queue-system",
+    "onboarding.tips.debug.path": "/Users/anikkumar/distributed-task-queue-system/task-worker/src/main/java/org/example/Main.java",
+    "project.structure.last.edited": "Modules",
+    "project.structure.proportion": "0.15",
+    "project.structure.side.proportion": "0.2"
+  }
+}]]></component>
+  <component name="SpellCheckerSettings" RuntimeDictionaries="0" Folders="0" CustomDictionaries="0" DefaultDictionary="application-level" UseSingleDictionary="true" transferred="true" />
+  <component name="TaskManager">
+    <task active="true" id="Default" summary="Default task">
+      <changelist id="3fee1324-d01a-418d-bd67-623fd8c4c81a" name="Changes" comment="" />
+      <created>1779561462144</created>
+      <option name="number" value="Default" />
+      <option name="presentableId" value="Default" />
+      <updated>1779561462144</updated>
+    </task>
+    <servers />
+  </component>
+  <component name="VcsManagerConfiguration">
+    <MESSAGE value="Initial commit: Phase 2 - Distributed Task Queue System" />
+    <option name="LAST_COMMIT_MESSAGE" value="Initial commit: Phase 2 - Distributed Task Queue System" />
+  </component>
+  <component name="XDebuggerManager">
+    <breakpoint-manager>
+      <breakpoints>
+        <line-breakpoint enabled="true" type="java-line">
+          <url>file://$PROJECT_DIR$/untitled/src/main/java/org/example/Main.java</url>
+          <line>13</line>
+          <option name="timeStamp" value="1" />
+        </line-breakpoint>
+        <line-breakpoint enabled="true" type="java-line">
+          <url>file://$PROJECT_DIR$/task-producer/src/main/java/org/example/Main.java</url>
+          <line>13</line>
+          <option name="timeStamp" value="2" />
+        </line-breakpoint>
+        <line-breakpoint enabled="true" type="java-line">
+          <url>file://$PROJECT_DIR$/task-worker/src/main/java/org/example/Main.java</url>
+          <line>13</line>
+          <option name="timeStamp" value="3" />
+        </line-breakpoint>
+      </breakpoints>
+    </breakpoint-manager>
+  </component>
+</project>
