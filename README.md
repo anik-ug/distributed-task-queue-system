@@ -491,6 +491,50 @@ The collection includes:
 
 ---
 
+## Project Structure
+
+```text
+distributed-task-queue-system/
+│
+├── task-producer/
+│   ├── src/
+│   │   ├── controller/
+│   │   ├── service/
+│   │   ├── repository/
+│   │   ├── entity/
+│   │   ├── dto/
+│   │   ├── config/
+│   │   ├── exception/
+│   │   └── ...
+│   ├── Dockerfile
+│   └── pom.xml
+│
+├── task-worker/
+│   ├── src/
+│   │   ├── consumer/
+│   │   ├── processor/
+│   │   ├── service/
+│   │   ├── repository/
+│   │   ├── entity/
+│   │   ├── config/
+│   │   └── ...
+│   ├── Dockerfile
+│   └── pom.xml
+│
+├── scripts/
+│   ├── phase3-load-balancing-demo.sh
+│   └── phase5-up.sh
+│
+├── postman/
+│   ├── DistributedTaskQueueSystem.postman_collection.json
+│   └── DistributedTaskQueueSystem.postman_environment.json
+│
+├── docker-compose.yml
+├── init.sql
+├── pom.xml
+└── README.md
+
+```
 # End-to-End Flow
 
 A typical task moves through the system as follows:
