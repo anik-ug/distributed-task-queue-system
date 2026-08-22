@@ -9,6 +9,7 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.WebRequest;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.http.HttpHeaders;
 
 import java.time.LocalDateTime;
 import java.util.HashMap;
@@ -165,5 +166,20 @@ public class GlobalExceptionHandler {
                         "Invalid Request",
                         "Invalid value provided. Check 'type' field — valid values: EMAIL, REPORT, NOTIFICATION"
                 ));
+    }
+
+    @ExceptionHandler(RateLimitExceededException.class)
+    public ResponseEntity<Map<String, Object>> handleRateLimitExceeded(RateLimitExceededException ex) {
+        log.warn("Rate limit exceeded for client {}", ex.getClientKey());
+        Map<String, Object> body = buildErrorResponse(
+                HttpStatus.TOO_MANY_REQUESTS,
+                "Rate Limit Exceeded",
+                String.format("Too many requests. Retry after %d seconds.", ex.getRetryAfterSeconds())
+        );
+        body.put("retryAfterSeconds", ex.getRetryAfterSeconds());
+        return ResponseEntity
+                .status(HttpStatus.TOO_MANY_REQUESTS)
+                .header(HttpHeaders.RETRY_AFTER, String.valueOf(ex.getRetryAfterSeconds()))
+                .body(body);
     }
 }

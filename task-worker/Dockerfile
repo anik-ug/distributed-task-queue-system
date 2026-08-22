@@ -1,5 +1,5 @@
 # ── Stage 1: Build ───────────────────────────────────────
-FROM maven:3.9.6-eclipse-temurin-17 AS builder
+FROM maven:3.9-eclipse-temurin-17 AS builder
 
 WORKDIR /app
 
@@ -20,6 +20,10 @@ FROM eclipse-temurin:17-jre-jammy
 # JRE only = JDK nahi chahiye runtime pe
 
 WORKDIR /app
+
+RUN apt-get update \
+  && apt-get install -y --no-install-recommends curl \
+  && rm -rf /var/lib/apt/lists/*
 
 # Non-root user banao - security best practice
 # Production mein root pe app nahi chalate

@@ -1,6 +1,5 @@
 package com.taskqueue.worker.config;
 
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
@@ -28,6 +27,11 @@ public class WorkerConfig {
      */
     @Bean
     public String workerInstanceId() {
+        String configuredWorkerId = System.getenv("WORKER_ID");
+        if (configuredWorkerId != null && !configuredWorkerId.isBlank()) {
+            return configuredWorkerId;
+        }
+
         try {
             String hostname = InetAddress.getLocalHost().getHostName();
             String shortId = UUID.randomUUID().toString().substring(0, 8);

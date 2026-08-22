@@ -1,6 +1,11 @@
 package com.taskqueue.worker.entity;
 
-import jakarta.persistence.*;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -11,13 +16,11 @@ import org.hibernate.annotations.UpdateTimestamp;
 import java.time.LocalDateTime;
 
 /**
- * Task Entity - Producer ne banaya tha, Worker status update karega
+ * Task Entity - Producer ne banaya tha, Worker status update karega.
  *
- * 💡 WHY SHARED DB?
- * Producer aur Worker same MySQL DB use kar rahe hain.
- * Yeh "Shared Database" pattern hai jo microservices mein use hota hai
- * jab services closely related hoon.
- * Real companies mein separate DBs hoti hain — Phase 6 mein discuss karenge.
+ * The worker reads and updates the same shared tasks table as the producer.
+ * We keep the model intentionally close to the producer-side entity so the
+ * queue contract and the database contract stay easy to reason about.
  */
 @Entity
 @Table(name = "tasks")
@@ -28,43 +31,57 @@ import java.time.LocalDateTime;
 public class Task {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Column(length = 36, nullable = false)
     private String id;
 
-    @Column(nullable = false)
-    private String taskType;
+    @Column(name = "type", nullable = false, length = 50)
+    private String type;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 30)
+    @Builder.Default
+    private TaskStatus status = TaskStatus.QUEUED;
 
     @Column(columnDefinition = "TEXT")
     private String payload;
 
     @Column(nullable = false)
-    @Enumerated(EnumType.STRING)
-    private TaskStatus status;
+    @Builder.Default
+    private Integer priority = 0;
 
-    @Column(nullable = false)
-    private Integer priority;
+    @Column(name = "retry_count", nullable = false)
+    @Builder.Default
+    private Integer retryCount = 0;
 
-    private Integer maxRetries;
-    private Integer retryCount;
-    private String correlationId;
-    private String errorMessage;       // Failure reason store karta hai
-    private String workerInstanceId;   // Kaunse worker ne process kiya
+    @Column(name = "max_retries", nullable = false)
+    @Builder.Default
+    private Integer maxRetries = 3;
+
+    @Column(name = "error_message", columnDefinition = "TEXT")
+    private String errorMessage;
+
+    @Column(name = "worker_instance_id", length = 100)
+    private String workerInstanceId;
 
     @CreationTimestamp
+    @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
     @UpdateTimestamp
+    @Column(name = "updated_at", nullable = false)
     private LocalDateTime updatedAt;
 
-    private LocalDateTime startedAt;   // Processing shuru
-    private LocalDateTime completedAt; // Processing khatam
+    @Column(name = "started_at")
+    private LocalDateTime startedAt;
 
-    // ── Status Enum ──────────────────────────────────────
+    @Column(name = "completed_at")
+    private LocalDateTime completedAt;
+
     public enum TaskStatus {
-        PENDING,       // Queue mein wait kar raha hai
-        PROCESSING,    // Worker ne utha liya
-        COMPLETED,     // Successfully done
-        FAILED,        // Failed - retry eligible
-        DEAD           // Max retries exhaust - DLQ mein gaya
+        QUEUED,
+        PROCESSING,
+        COMPLETED,
+        FAILED,
+        DEAD_LETTER
     }
 }

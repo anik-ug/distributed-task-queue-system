@@ -24,12 +24,19 @@ CREATE TABLE IF NOT EXISTS tasks (
     -- Flexible: email tasks store recipient/subject, report tasks store date ranges.
     payload         TEXT            NOT NULL,
 
+    -- Client-supplied idempotency key used to deduplicate repeated submissions.
+    idempotency_key VARCHAR(100)    NOT NULL UNIQUE,
+
     -- Retry tracking
     retry_count     INT             NOT NULL DEFAULT 0,
     max_retries     INT             NOT NULL DEFAULT 3,
 
     -- Error tracking for failed tasks
     error_message   TEXT            NULL,
+
+    -- Worker tracking and lifecycle timing
+    worker_instance_id VARCHAR(100) NULL,
+    started_at      TIMESTAMP       NULL,
 
     -- Audit timestamps
     created_at      TIMESTAMP       NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -64,6 +71,9 @@ CREATE TABLE IF NOT EXISTS task_logs (
     -- Outcome of this specific attempt
     status          VARCHAR(30)     NOT NULL COMMENT 'SUCCESS | FAILURE',
     message         TEXT            NULL     COMMENT 'Human-readable result or error',
+
+    -- Optional detailed error payload
+    error_details   TEXT            NULL,
 
     -- Processing duration in milliseconds — useful for performance monitoring
     duration_ms     BIGINT          NULL,

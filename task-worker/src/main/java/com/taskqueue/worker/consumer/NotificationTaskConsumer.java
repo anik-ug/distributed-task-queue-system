@@ -5,6 +5,7 @@ import com.taskqueue.worker.config.RabbitMQConfig;
 import com.taskqueue.worker.dto.TaskMessage;
 import com.taskqueue.worker.processor.NotificationProcessor;
 import com.taskqueue.worker.service.TaskStatusService;
+import com.taskqueue.worker.service.TaskRetryService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.slf4j.MDC;
@@ -20,6 +21,8 @@ public class NotificationTaskConsumer {
 
     private final NotificationProcessor notificationProcessor;
     private final TaskStatusService taskStatusService;
+    private final TaskRetryService taskRetryService;
+    private final String workerInstanceId;
 
     @RabbitListener(
             queues = RabbitMQConfig.NOTIFICATION_QUEUE,
@@ -31,6 +34,7 @@ public class NotificationTaskConsumer {
             @Header(AmqpHeaders.DELIVERY_TAG) long deliveryTag) {
 
         long startTime = System.currentTimeMillis();
+        MDC.put("workerId", workerInstanceId);
         MDC.put("taskId", String.valueOf(taskMessage.getTaskId()));
 
         log.info("═══ Received NOTIFICATION task [ID: {}] ═══", taskMessage.getTaskId());
@@ -38,7 +42,7 @@ public class NotificationTaskConsumer {
         try {
             taskStatusService.markAsProcessing(
                     taskMessage.getTaskId(),
-                    taskMessage.getCurrentRetryCount()
+                taskMessage.getRetryCount()
             );
 
             String result = notificationProcessor.process(taskMessage);
@@ -47,18 +51,19 @@ public class NotificationTaskConsumer {
             taskStatusService.markAsCompleted(taskMessage.getTaskId(), processingTime);
             channel.basicAck(deliveryTag, false);
 
-            log.info("✅ NOTIFICATION task [ID: {}] completed in {}ms",
-                    taskMessage.getTaskId(), processingTime);
+                log.info("✅ NOTIFICATION task [ID: {}] completed in {}ms | Result: {}",
+                    taskMessage.getTaskId(), processingTime, result);
 
         } catch (Exception e) {
             long processingTime = System.currentTimeMillis() - startTime;
             try {
-                if (taskMessage.isRetryEligible()) {
-                    taskStatusService.markAsFailed(
-                            taskMessage.getTaskId(),
-                            taskMessage.getNextRetryCount(),
-                            e.getMessage(), processingTime
-                    );
+                if (taskMessage.isRetryEligible() && taskRetryService.shouldRetry(e)) {
+                    boolean scheduled = taskRetryService.scheduleRetry(taskMessage, e, processingTime);
+                    if (scheduled) {
+                        channel.basicAck(deliveryTag, false);
+                        return;
+                    }
+
                     channel.basicNack(deliveryTag, false, true);
                 } else {
                     taskStatusService.markAsDead(taskMessage.getTaskId(), e.getMessage());

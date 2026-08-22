@@ -90,7 +90,12 @@ public class TaskPublisher {
          * The exchange + routing key combination determines WHICH queue gets this message.
          * The binding we declared in RabbitMQConfig wires the routing key to the queue.
          */
-        rabbitTemplate.convertAndSend(exchangeName, routingKey, message);
+        rabbitTemplate.convertAndSend(exchangeName, routingKey, message, rabbitMessage -> {
+            rabbitMessage.getMessageProperties().setPriority(task.getPriority());
+            rabbitMessage.getMessageProperties().setMessageId(task.getId());
+            rabbitMessage.getMessageProperties().setHeader("idempotencyKey", task.getIdempotencyKey());
+            return rabbitMessage;
+        });
 
         log.info("Task [id={}] published successfully to [{}]",
                 task.getId(), routingKey);
@@ -125,6 +130,7 @@ public class TaskPublisher {
         Map<String, Object> message = new HashMap<>();
         message.put("taskId",     task.getId());
         message.put("type",       task.getType().name());
+        message.put("correlationId", task.getId());
         message.put("payload",    task.getPayload());
         message.put("priority",   task.getPriority());
         message.put("retryCount", task.getRetryCount());

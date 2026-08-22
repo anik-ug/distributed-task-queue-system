@@ -2,13 +2,14 @@
 package com.taskqueue.producer.config;
 
 import org.springframework.amqp.core.*;
-        import org.springframework.amqp.rabbit.connection.ConnectionFactory;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.amqp.support.converter.Jackson2JsonMessageConverter;
 import org.springframework.amqp.support.converter.MessageConverter;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.amqp.rabbit.core.RabbitAdmin;
+import org.springframework.amqp.rabbit.connection.ConnectionFactory;
 
 /**
  * RabbitMQConfig — declares all RabbitMQ infrastructure as Spring beans.
@@ -71,7 +72,12 @@ public class RabbitMQConfig {
     @Value("${taskqueue.rabbitmq.dlx.name}")
     private String dlxExchangeName;
 
-
+    @Bean
+    public RabbitAdmin rabbitAdmin(ConnectionFactory connectionFactory) {
+        RabbitAdmin rabbitAdmin = new RabbitAdmin(connectionFactory);
+        rabbitAdmin.setAutoStartup(true);
+        return rabbitAdmin;
+    }
     // ══════════════════════════════════════════════════════════════════
     // EXCHANGES
     // ══════════════════════════════════════════════════════════════════
@@ -127,6 +133,7 @@ public class RabbitMQConfig {
     public Queue emailTaskQueue() {
         return QueueBuilder
                 .durable(emailQueue)
+                .withArgument("x-max-priority", 10)
                 .withArgument("x-dead-letter-exchange", dlxExchangeName)
                 .withArgument("x-dead-letter-routing-key", "dead.letter")
                 .build();
@@ -136,6 +143,7 @@ public class RabbitMQConfig {
     public Queue reportTaskQueue() {
         return QueueBuilder
                 .durable(reportQueue)
+                .withArgument("x-max-priority", 10)
                 .withArgument("x-dead-letter-exchange", dlxExchangeName)
                 .withArgument("x-dead-letter-routing-key", "dead.letter")
                 .build();
@@ -145,6 +153,7 @@ public class RabbitMQConfig {
     public Queue notificationTaskQueue() {
         return QueueBuilder
                 .durable(notificationQueue)
+                .withArgument("x-max-priority", 10)
                 .withArgument("x-dead-letter-exchange", dlxExchangeName)
                 .withArgument("x-dead-letter-routing-key", "dead.letter")
                 .build();

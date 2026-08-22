@@ -8,19 +8,11 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.time.LocalDateTime;
-import java.util.Optional;
 
 @Repository
 public interface TaskRepository extends JpaRepository<Task, String> {
-
-    Optional<Task> findByCorrelationId(String correlationId);
-
-    /**
-     * Direct SQL update - JPA load-modify-save se zyada efficient
-     * Production mein high throughput ke liye yahi use karo
-     */
-    // ← NAYA: health endpoint ke liye
     long countByStatus(Task.TaskStatus status);
+
     @Modifying
     @Query("UPDATE Task t SET t.status = :status, t.startedAt = :startedAt, " +
             "t.workerInstanceId = :workerId WHERE t.id = :taskId")

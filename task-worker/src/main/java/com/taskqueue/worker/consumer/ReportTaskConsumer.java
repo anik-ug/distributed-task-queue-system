@@ -5,6 +5,7 @@ import com.taskqueue.worker.config.RabbitMQConfig;
 import com.taskqueue.worker.dto.TaskMessage;
 import com.taskqueue.worker.processor.ReportProcessor;
 import com.taskqueue.worker.service.TaskStatusService;
+import com.taskqueue.worker.service.TaskRetryService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.slf4j.MDC;
@@ -20,6 +21,8 @@ public class ReportTaskConsumer {
 
     private final ReportProcessor reportProcessor;
     private final TaskStatusService taskStatusService;
+    private final TaskRetryService taskRetryService;
+    private final String workerInstanceId;
 
     @RabbitListener(
             queues = RabbitMQConfig.REPORT_QUEUE,
@@ -31,6 +34,7 @@ public class ReportTaskConsumer {
             @Header(AmqpHeaders.DELIVERY_TAG) long deliveryTag) {
 
         long startTime = System.currentTimeMillis();
+        MDC.put("workerId", workerInstanceId);
         MDC.put("taskId", String.valueOf(taskMessage.getTaskId()));
         MDC.put("correlationId", taskMessage.getCorrelationId());
 
@@ -39,7 +43,7 @@ public class ReportTaskConsumer {
         try {
             taskStatusService.markAsProcessing(
                     taskMessage.getTaskId(),
-                    taskMessage.getCurrentRetryCount()
+                taskMessage.getRetryCount()
             );
 
             String result = reportProcessor.process(taskMessage);
@@ -57,12 +61,13 @@ public class ReportTaskConsumer {
             log.error("❌ REPORT task [ID: {}] FAILED: {}", taskMessage.getTaskId(), e.getMessage());
 
             try {
-                if (taskMessage.isRetryEligible()) {
-                    taskStatusService.markAsFailed(
-                            taskMessage.getTaskId(),
-                            taskMessage.getNextRetryCount(),
-                            e.getMessage(), processingTime
-                    );
+                if (taskMessage.isRetryEligible() && taskRetryService.shouldRetry(e)) {
+                    boolean scheduled = taskRetryService.scheduleRetry(taskMessage, e, processingTime);
+                    if (scheduled) {
+                        channel.basicAck(deliveryTag, false);
+                        return;
+                    }
+
                     channel.basicNack(deliveryTag, false, true);
                 } else {
                     taskStatusService.markAsDead(taskMessage.getTaskId(), e.getMessage());

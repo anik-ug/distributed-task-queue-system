@@ -34,7 +34,7 @@ services:
       MYSQL_USER: taskuser
       MYSQL_PASSWORD: taskpassword
     ports:
-      - "3306:3306"                   # Expose so you can connect via DBeaver/IntelliJ
+      - "3307:3306"                   # Expose so you can connect via DBeaver/IntelliJ
     volumes:
       - mysql-data:/var/lib/mysql     # Persist DB files across restarts
       - ./init.sql:/docker-entrypoint-initdb.d/init.sql  # Auto-run schema on first start
@@ -107,6 +107,12 @@ services:
         condition: service_healthy
       rabbitmq:
         condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
     networks:
       - taskqueue-net
 
@@ -131,15 +137,17 @@ services:
       SPRING_RABBITMQ_USERNAME: guest
       SPRING_RABBITMQ_PASSWORD: guest
       SPRING_PROFILES_ACTIVE: docker
-      # Each worker instance gets a unique ID from hostname (Docker sets this automatically)
-      WORKER_ID: ${HOSTNAME:-worker-default}
     depends_on:
       mysql:
         condition: service_healthy
       rabbitmq:
         condition: service_healthy
-      task-producer:
-        condition: service_started     # Worker just needs producer to have started, not be healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8081/api/worker/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
     networks:
       - taskqueue-net
     # Note: No port mapping — workers are internal services.

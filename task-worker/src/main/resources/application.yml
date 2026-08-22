@@ -43,8 +43,8 @@ spring:
         prefetch-count: 1             # 🔑 CRITICAL: Ek worker ek hi message lega - fair load balancing
         retry:
           enabled: false              # Hum custom retry karenge
-        concurrency: 2                # Ek consumer instance mein 2 threads
-        max-concurrency: 5            # Scale up kar sakta hai
+          concurrency: 1                # Har worker instance ek message-at-a-time handle kare
+          max-concurrency: 1            # Horizontal scaling container replicas se hoga
 
 # ── Worker Specific Configuration ──────────────────────────
 worker:

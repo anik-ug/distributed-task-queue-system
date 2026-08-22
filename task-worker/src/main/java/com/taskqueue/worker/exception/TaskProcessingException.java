@@ -17,17 +17,17 @@ package com.taskqueue.worker.exception;
 public class TaskProcessingException extends RuntimeException {
 
     private final boolean retryable;
-    private final Long taskId;
+    private final String taskId;
 
     // Retryable failure - network/temporary issues
-    public TaskProcessingException(Long taskId, String message, boolean retryable) {
+    public TaskProcessingException(String taskId, String message, boolean retryable) {
         super(message);
         this.taskId = taskId;
         this.retryable = retryable;
     }
 
     // Retryable failure with cause
-    public TaskProcessingException(Long taskId, String message, boolean retryable, Throwable cause) {
+    public TaskProcessingException(String taskId, String message, boolean retryable, Throwable cause) {
         super(message, cause);
         this.taskId = taskId;
         this.retryable = retryable;
@@ -37,7 +37,7 @@ public class TaskProcessingException extends RuntimeException {
         return retryable;
     }
 
-    public Long getTaskId() {
+    public String getTaskId() {
         return taskId;
     }
 
@@ -46,11 +46,11 @@ public class TaskProcessingException extends RuntimeException {
     /**
      * Use when: network timeout, DB temporarily down, external API unavailable
      */
-    public static TaskProcessingException retryable(Long taskId, String message) {
+    public static TaskProcessingException retryable(String taskId, String message) {
         return new TaskProcessingException(taskId, message, true);
     }
 
-    public static TaskProcessingException retryable(Long taskId, String message, Throwable cause) {
+    public static TaskProcessingException retryable(String taskId, String message, Throwable cause) {
         return new TaskProcessingException(taskId, message, true, cause);
     }
 
@@ -58,17 +58,17 @@ public class TaskProcessingException extends RuntimeException {
      * Use when: malformed payload, invalid data, business rule violated
      * Retrying won't help — send straight to DLQ
      */
-    public static TaskProcessingException nonRetryable(Long taskId, String message) {
+    public static TaskProcessingException nonRetryable(String taskId, String message) {
         return new TaskProcessingException(taskId, message, false);
     }
 
-    public static TaskProcessingException nonRetryable(Long taskId, String message, Throwable cause) {
+    public static TaskProcessingException nonRetryable(String taskId, String message, Throwable cause) {
         return new TaskProcessingException(taskId, message, false, cause);
     }
 
     @Override
     public String toString() {
-        return String.format("TaskProcessingException{taskId=%d, retryable=%s, message='%s'}",
+        return String.format("TaskProcessingException{taskId=%s, retryable=%s, message='%s'}",
                 taskId, retryable, getMessage());
     }
 }

@@ -50,11 +50,13 @@ spring:
   # RABBITMQ CONNECTION
   # ──────────────────────────────────────────────────────────────
   rabbitmq:
+    
     host: localhost               # Overridden by Docker Compose env var
     port: 5672
     username: guest
     password: guest
-    virtual-host: /              # Default vhost — think of it like a namespace
+    virtual-host: /
+    dynamic: true              # Default vhost — think of it like a namespace
 
     # Connection listener retry — if RabbitMQ isn't ready, Spring will retry
     listener:
@@ -73,10 +75,18 @@ spring:
     connection-timeout: 15000    # 15 seconds
 
 # ──────────────────────────────────────────────────────────────
+# API THROTTLING / RATE LIMITING
+# ──────────────────────────────────────────────────────────────
+taskqueue:
+  api:
+    rate-limit:
+      max-requests-per-minute: 30
+      window-ms: 60000
+
+# ──────────────────────────────────────────────────────────────
 # PRODUCER-SPECIFIC CONFIG
 # Custom properties — we inject these with @Value or @ConfigurationProperties
 # ──────────────────────────────────────────────────────────────
-taskqueue:
   rabbitmq:
     exchange:
       name: task.exchange         # Direct exchange name

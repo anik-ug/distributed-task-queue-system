@@ -1,5 +1,6 @@
 package com.taskqueue.worker.dto;
 
+import com.fasterxml.jackson.annotation.JsonAlias;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -27,11 +28,13 @@ import java.util.Map;
 public class TaskMessage {
 
     private String taskId;
-    private String taskType;           // EMAIL, REPORT, NOTIFICATION
+    @JsonAlias({"taskType"})
+    private String type;               // EMAIL, REPORT, NOTIFICATION
     private String payload;            // Actual task data (JSON string)
     private Integer priority;          // 1-10
     private Integer maxRetries;        // Maximum retry attempts
-    private Integer currentRetryCount; // Current attempt number
+    @JsonAlias({"currentRetryCount"})
+    private Integer retryCount;        // Current attempt number
     private String correlationId;      // Tracing ke liye unique ID
     private LocalDateTime createdAt;
     private LocalDateTime scheduledAt;
@@ -42,7 +45,7 @@ public class TaskMessage {
      */
     public boolean isRetryEligible() {
         int maxAttempts = maxRetries != null ? maxRetries : 3;
-        int currentAttempt = currentRetryCount != null ? currentRetryCount : 0;
+        int currentAttempt = retryCount != null ? retryCount : 0;
         return currentAttempt < maxAttempts;
     }
 
@@ -50,6 +53,6 @@ public class TaskMessage {
      * Next retry count return karta hai
      */
     public int getNextRetryCount() {
-        return currentRetryCount != null ? currentRetryCount + 1 : 1;
+        return retryCount != null ? retryCount + 1 : 1;
     }
 }

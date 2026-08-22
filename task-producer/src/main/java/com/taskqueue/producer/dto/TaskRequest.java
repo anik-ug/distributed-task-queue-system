@@ -63,6 +63,7 @@ public class TaskRequest {
      *
      * @Min and @Max prevent abuse (someone sending priority=999999).
      */
+    @Builder.Default
     @Min(value = 0, message = "Priority cannot be negative")
     @Max(value = 10, message = "Priority cannot exceed 10")
     private int priority = 0;
@@ -71,7 +72,16 @@ public class TaskRequest {
      * Optional max retries override. If not provided, the service defaults to 3.
      * Useful for critical tasks (maxRetries=5) or fire-and-forget tasks (maxRetries=0).
      */
+    @Builder.Default
     @Min(value = 0, message = "Max retries cannot be negative")
     @Max(value = 10, message = "Max retries cannot exceed 10")
     private int maxRetries = 3;
+
+    /**
+     * Idempotency key supplied by the client.
+     * Reusing the same key returns the existing task instead of creating a duplicate.
+     */
+    @NotBlank(message = "Idempotency key is required")
+    @Size(max = 100, message = "Idempotency key must be under 100 characters")
+    private String idempotencyKey;
 }

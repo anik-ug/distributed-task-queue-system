@@ -29,15 +29,22 @@ public class RabbitMQConfig {
     public static final String REPORT_QUEUE       = "report.queue";
     public static final String NOTIFICATION_QUEUE = "notification.queue";
     public static final String DEAD_LETTER_QUEUE  = "dead.letter.queue";
+    public static final String EMAIL_RETRY_QUEUE   = "email.retry.queue";
+    public static final String REPORT_RETRY_QUEUE  = "report.retry.queue";
+    public static final String NOTIFICATION_RETRY_QUEUE = "notification.retry.queue";
 
     // ── Exchange Names ──────────────────────────────────
     public static final String TASK_EXCHANGE      = "task.exchange";
-    public static final String DLX_EXCHANGE       = "dead.letter.exchange";
+    public static final String RETRY_EXCHANGE     = "task.retry.exchange";
+    public static final String DLX_EXCHANGE       = "task.dlx.exchange";
 
     // ── Routing Keys ────────────────────────────────────
     public static final String EMAIL_ROUTING_KEY        = "task.email";
     public static final String REPORT_ROUTING_KEY       = "task.report";
     public static final String NOTIFICATION_ROUTING_KEY = "task.notification";
+
+    // ── Retry settings ──────────────────────────────────
+    public static final long MAX_DELAY_MS = 60_000L;
 
     // ── Message Converter ───────────────────────────────
     /**
@@ -58,7 +65,13 @@ public class RabbitMQConfig {
     public RabbitTemplate rabbitTemplate(ConnectionFactory connectionFactory) {
         RabbitTemplate template = new RabbitTemplate(connectionFactory);
         template.setMessageConverter(jsonMessageConverter());
+        template.setMandatory(true);
         return template;
+    }
+
+    @Bean
+    public DirectExchange retryExchange() {
+        return new DirectExchange(RETRY_EXCHANGE, true, false);
     }
 
     /**
@@ -79,5 +92,53 @@ public class RabbitMQConfig {
         factory.setAcknowledgeMode(AcknowledgeMode.MANUAL);
         factory.setPrefetchCount(1);    // Fair dispatch - ek time mein 1 message
         return factory;
+    }
+
+    @Bean
+    public Queue emailRetryQueue() {
+        return QueueBuilder.durable(EMAIL_RETRY_QUEUE)
+                .withArgument("x-dead-letter-exchange", TASK_EXCHANGE)
+                .withArgument("x-dead-letter-routing-key", EMAIL_ROUTING_KEY)
+                .build();
+    }
+
+    @Bean
+    public Queue reportRetryQueue() {
+        return QueueBuilder.durable(REPORT_RETRY_QUEUE)
+                .withArgument("x-dead-letter-exchange", TASK_EXCHANGE)
+                .withArgument("x-dead-letter-routing-key", REPORT_ROUTING_KEY)
+                .build();
+    }
+
+    @Bean
+    public Queue notificationRetryQueue() {
+        return QueueBuilder.durable(NOTIFICATION_RETRY_QUEUE)
+                .withArgument("x-dead-letter-exchange", TASK_EXCHANGE)
+                .withArgument("x-dead-letter-routing-key", NOTIFICATION_ROUTING_KEY)
+                .build();
+    }
+
+    @Bean
+    public Binding emailRetryBinding(Queue emailRetryQueue, DirectExchange retryExchange) {
+        return BindingBuilder.bind(emailRetryQueue).to(retryExchange).with(EMAIL_ROUTING_KEY);
+    }
+
+    @Bean
+    public Binding reportRetryBinding(Queue reportRetryQueue, DirectExchange retryExchange) {
+        return BindingBuilder.bind(reportRetryQueue).to(retryExchange).with(REPORT_ROUTING_KEY);
+    }
+
+    @Bean
+    public Binding notificationRetryBinding(Queue notificationRetryQueue, DirectExchange retryExchange) {
+        return BindingBuilder.bind(notificationRetryQueue).to(retryExchange).with(NOTIFICATION_ROUTING_KEY);
+    }
+
+    public static String resolveRoutingKey(String taskType) {
+        return switch (taskType) {
+            case "EMAIL" -> EMAIL_ROUTING_KEY;
+            case "REPORT" -> REPORT_ROUTING_KEY;
+            case "NOTIFICATION" -> NOTIFICATION_ROUTING_KEY;
+            default -> throw new IllegalArgumentException("Unsupported task type: " + taskType);
+        };
     }
 }

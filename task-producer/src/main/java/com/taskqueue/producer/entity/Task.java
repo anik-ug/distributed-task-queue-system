@@ -38,6 +38,7 @@ import java.time.LocalDateTime;
                 // The actual indexes are created by init.sql.
                 @Index(name = "idx_status", columnList = "status"),
                 @Index(name = "idx_type",   columnList = "type"),
+                @Index(name = "idx_idempotency_key", columnList = "idempotency_key"),
                 @Index(name = "idx_created", columnList = "created_at")
         }
 )
@@ -87,6 +88,13 @@ public class Task {
     @Lob
     @Column(name = "payload", nullable = false, columnDefinition = "TEXT")
     private String payload;
+
+        /**
+         * Client-supplied idempotency key.
+         * Prevents duplicate task creation if the client retries the same request.
+         */
+        @Column(name = "idempotency_key", nullable = false, unique = true, length = 100)
+        private String idempotencyKey;
 
     /**
      * Priority for future use (Phase 6 — priority queues).

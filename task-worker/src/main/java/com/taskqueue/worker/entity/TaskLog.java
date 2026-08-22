@@ -1,6 +1,12 @@
 package com.taskqueue.worker.entity;
 
-import jakarta.persistence.*;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.Index;
+import jakarta.persistence.Table;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -10,18 +16,12 @@ import org.hibernate.annotations.CreationTimestamp;
 import java.time.LocalDateTime;
 
 /**
- * TaskLog Entity - Complete Audit Trail
- *
- * 💡 WHY AUDIT TRAIL?
- * Real companies mein EVERY state change log hoti hai.
- * Debugging ke liye: "Exactly kya hua aur kab hua?"
- * Compliance ke liye: Financial/Healthcare systems mein mandatory
- * Monitoring ke liye: Slow tasks identify karna
+ * TaskLog Entity - Complete Audit Trail.
  */
 @Entity
 @Table(name = "task_logs", indexes = {
-        @Index(name = "idx_task_log_task_id", columnList = "taskId"),
-        @Index(name = "idx_task_log_created_at", columnList = "createdAt")
+        @Index(name = "idx_task_log_task_id", columnList = "task_id"),
+        @Index(name = "idx_task_log_created_at", columnList = "created_at")
 })
 @Data
 @Builder
@@ -33,23 +33,28 @@ public class TaskLog {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(nullable = false)
+    @Column(name = "task_id", nullable = false)
     private String taskId;
 
-    @Column(nullable = false)
-    private String action;             // RECEIVED, PROCESSING_STARTED, COMPLETED, FAILED, RETRY_SCHEDULED
+    @Column(name = "status", nullable = false)
+    private String action;
 
-    @Column(columnDefinition = "TEXT")
-    private String message;            // Human readable message
+    @Column(name = "message", columnDefinition = "TEXT")
+    private String message;
 
-    private String workerInstanceId;   // Kaunsa worker
-    private Integer retryAttempt;      // Kaunsa attempt number
+    @Column(name = "worker_id", length = 100)
+    private String workerInstanceId;
 
-    @Column(columnDefinition = "TEXT")
-    private String errorDetails;       // Stack trace (production mein careful)
+    @Column(name = "attempt")
+    private Integer retryAttempt;
 
-    private Long processingTimeMs;     // Performance tracking
+    @Column(name = "error_details", columnDefinition = "TEXT")
+    private String errorDetails;
+
+    @Column(name = "duration_ms")
+    private Long processingTimeMs;
 
     @CreationTimestamp
+    @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
 }

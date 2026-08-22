@@ -18,7 +18,7 @@
 # ────────────────────────────────────────────────────────────────
 # STAGE 1: Build
 # ────────────────────────────────────────────────────────────────
-FROM eclipse-temurin:17-jdk-alpine AS builder
+FROM maven:3.9-eclipse-temurin-17 AS builder
 
 WORKDIR /app
 
@@ -38,14 +38,18 @@ RUN mvn clean package -DskipTests --no-transfer-progress
 # STAGE 2: Runtime
 # Alpine = minimal Linux distro (~5MB base). JRE = runtime only (no compiler).
 # ────────────────────────────────────────────────────────────────
-FROM eclipse-temurin:17-jre-alpine
+FROM eclipse-temurin:17-jre
 
 WORKDIR /app
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends curl \
+    && rm -rf /var/lib/apt/lists/*
 
 # Create a non-root user — security best practice.
 # Running as root inside a container is a security risk.
 # If the container is compromised, the attacker gets root on the host too.
-RUN addgroup -S appgroup && adduser -S appuser -G appgroup
+RUN groupadd -r appgroup && useradd -r -g appgroup appuser
 
 # Copy ONLY the compiled JAR from the build stage
 COPY --from=builder /app/target/task-producer-*.jar app.jar

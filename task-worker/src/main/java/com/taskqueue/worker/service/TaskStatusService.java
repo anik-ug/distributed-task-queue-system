@@ -109,7 +109,7 @@ public class TaskStatusService {
 
         taskRepository.markAsFailed(
                 taskId,
-                Task.TaskStatus.DEAD,
+            Task.TaskStatus.DEAD_LETTER,
                 null,
                 "MAX_RETRIES_EXHAUSTED: " + truncate(errorMessage, 400)
         );

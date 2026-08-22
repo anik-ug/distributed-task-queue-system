@@ -1,6 +1,7 @@
 package com.taskqueue.producer.service;
 
 import com.taskqueue.producer.dto.TaskRequest;
+import com.taskqueue.producer.dto.TaskSubmissionResult;
 import com.taskqueue.producer.dto.TaskResponse;
 import com.taskqueue.producer.entity.Task;
 import com.taskqueue.producer.enums.TaskStatus;
@@ -51,6 +52,7 @@ public class TaskService {
 
     private final TaskRepository taskRepository;
     private final TaskPublisher taskPublisher;
+    private final ProducerRateLimitService producerRateLimitService;
 
     /**
      * Creates a new task: validates → persists → publishes → returns response.
@@ -64,9 +66,21 @@ public class TaskService {
      * @return TaskResponse with task ID and status
      */
     @Transactional
-    public TaskResponse createTask(TaskRequest request) {
+    public TaskSubmissionResult createTask(TaskRequest request, String clientKey) {
+        producerRateLimitService.assertAllowed(clientKey);
+
         log.info("Creating task of type [{}] with priority [{}]",
                 request.getType(), request.getPriority());
+
+        Task existingTask = taskRepository.findFirstByIdempotencyKey(request.getIdempotencyKey());
+        if (existingTask != null) {
+            log.info("Duplicate task request detected for idempotencyKey=[{}], returning existing task [id={}]",
+                    request.getIdempotencyKey(), existingTask.getId());
+            return TaskSubmissionResult.builder()
+                    .response(toResponse(existingTask, "Duplicate request detected. Returning existing task."))
+                    .created(false)
+                    .build();
+        }
 
         // Step 1: Generate a UUID — this is the task's permanent identity
         // UUID.randomUUID() is v4 (random). Statistically, collision probability
@@ -81,6 +95,7 @@ public class TaskService {
                 .type(request.getType())
                 .status(TaskStatus.QUEUED)   // Always start as QUEUED
                 .payload(request.getPayload())
+            .idempotencyKey(request.getIdempotencyKey())
                 .priority(request.getPriority())
                 .maxRetries(request.getMaxRetries())
                 .retryCount(0)               // Always 0 on creation
@@ -100,7 +115,10 @@ public class TaskService {
 
         // Step 5: Map entity → response DTO and return to controller
         // The controller will return this as HTTP 202 Accepted
-        return toResponse(savedTask, "Task queued successfully. Use the task ID to check status.");
+        return TaskSubmissionResult.builder()
+            .response(toResponse(savedTask, "Task queued successfully. Use the task ID to check status."))
+            .created(true)
+            .build();
     }
 
     /**

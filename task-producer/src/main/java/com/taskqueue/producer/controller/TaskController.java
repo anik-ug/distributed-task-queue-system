@@ -1,6 +1,7 @@
 package com.taskqueue.producer.controller;
 
 import com.taskqueue.producer.dto.TaskRequest;
+import com.taskqueue.producer.dto.TaskSubmissionResult;
 import com.taskqueue.producer.dto.TaskResponse;
 import com.taskqueue.producer.service.TaskService;
 import jakarta.validation.Valid;
@@ -10,6 +11,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import jakarta.servlet.http.HttpServletRequest;
 import java.util.List;
 
 /**
@@ -68,15 +70,17 @@ public class TaskController {
      * If validation fails → MethodArgumentNotValidException → GlobalExceptionHandler → 400
      */
     @PostMapping
-    public ResponseEntity<TaskResponse> createTask(@Valid @RequestBody TaskRequest request) {
+        public ResponseEntity<TaskResponse> createTask(@Valid @RequestBody TaskRequest request,
+                               HttpServletRequest httpRequest) {
         log.info("Received task creation request: type={}, priority={}",
                 request.getType(), request.getPriority());
 
-        TaskResponse response = taskService.createTask(request);
+        String clientKey = resolveClientKey(httpRequest);
+        TaskSubmissionResult result = taskService.createTask(request, clientKey);
 
         return ResponseEntity
-                .status(HttpStatus.ACCEPTED)  // 202
-                .body(response);
+            .status(result.isCreated() ? HttpStatus.ACCEPTED : HttpStatus.OK)
+            .body(result.getResponse());
     }
 
     /**
@@ -119,5 +123,19 @@ public class TaskController {
         List<TaskResponse> tasks = taskService.getAllTasks();
 
         return ResponseEntity.ok(tasks);
+    }
+
+    private String resolveClientKey(HttpServletRequest request) {
+        String forwardedFor = request.getHeader("X-Forwarded-For");
+        if (forwardedFor != null && !forwardedFor.isBlank()) {
+            return forwardedFor.split(",")[0].trim();
+        }
+
+        String realIp = request.getHeader("X-Real-IP");
+        if (realIp != null && !realIp.isBlank()) {
+            return realIp.trim();
+        }
+
+        return request.getRemoteAddr();
     }
 }

@@ -36,6 +36,8 @@ import java.util.List;
 @Repository
 public interface TaskRepository extends JpaRepository<Task, String> {
 
+    Task findFirstByIdempotencyKey(String idempotencyKey);
+
     /**
      * Find all tasks with a given status.
      * SQL generated: SELECT * FROM tasks WHERE status = ?

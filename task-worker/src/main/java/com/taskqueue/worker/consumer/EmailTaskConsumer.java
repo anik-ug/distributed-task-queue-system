@@ -4,6 +4,7 @@ import com.rabbitmq.client.Channel;
 import com.taskqueue.worker.config.RabbitMQConfig;
 import com.taskqueue.worker.dto.TaskMessage;
 import com.taskqueue.worker.processor.EmailProcessor;
+import com.taskqueue.worker.service.TaskRetryService;
 import com.taskqueue.worker.service.TaskStatusService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -40,6 +41,8 @@ public class EmailTaskConsumer {
 
     private final EmailProcessor emailProcessor;
     private final TaskStatusService taskStatusService;
+    private final TaskRetryService taskRetryService;
+    private final String workerInstanceId;
 
     @RabbitListener(
             queues = RabbitMQConfig.EMAIL_QUEUE,
@@ -57,21 +60,21 @@ public class EmailTaskConsumer {
 
         log.info("═══ Received EMAIL task [ID: {}] [Attempt: {}/{}] ═══",
                 taskMessage.getTaskId(),
-                taskMessage.getCurrentRetryCount(),
+            taskMessage.getRetryCount(),
                 taskMessage.getMaxRetries());
 
         try {
             // Step 1: DB mein PROCESSING mark karo
             taskStatusService.markAsProcessing(
                     taskMessage.getTaskId(),
-                    taskMessage.getCurrentRetryCount()
+                    taskMessage.getRetryCount()
             );
 
             // Step 2: Actual processing
             String result = emailProcessor.process(taskMessage);
 
             // Step 3: Success - COMPLETED mark karo
-            Long processingTime = System.currentTimeMillis() - startTime;
+            long processingTime = System.currentTimeMillis() - startTime;
             taskStatusService.markAsCompleted(taskMessage.getTaskId(), processingTime);
 
             // Step 4: ✅ ACK - RabbitMQ ko batao message done
@@ -106,31 +109,24 @@ public class EmailTaskConsumer {
         log.error("❌ EMAIL task [ID: {}] FAILED: {}", taskMessage.getTaskId(), e.getMessage());
 
         try {
-            int currentAttempt = taskMessage.getCurrentRetryCount() != null
-                    ? taskMessage.getCurrentRetryCount() : 0;
+            if (taskMessage.isRetryEligible() && taskRetryService.shouldRetry(e)) {
+                boolean scheduled = taskRetryService.scheduleRetry(taskMessage, e, processingTime);
+                if (scheduled) {
+                    channel.basicAck(deliveryTag, false);
+                    return;
+                }
 
-            if (taskMessage.isRetryEligible()) {
-                // Retry eligible - FAILED mark karo, requeue karo
-                taskStatusService.markAsFailed(
-                        taskMessage.getTaskId(),
-                        currentAttempt + 1,
-                        e.getMessage(),
-                        processingTime
-                );
-
-                // NACK with requeue=true → same queue mein wapas (Phase 4 mein improve karenge)
+                log.warn("Retry scheduling failed for task [ID: {}], requeueing message for another attempt",
+                        taskMessage.getTaskId());
                 channel.basicNack(deliveryTag, false, true);
-                log.warn("↩️ Task [ID: {}] requeued for retry (attempt {}/{})",
-                        taskMessage.getTaskId(), currentAttempt + 1, taskMessage.getMaxRetries());
-
             } else {
                 // Max retries exhausted - DEAD mark karo
                 taskStatusService.markAsDead(taskMessage.getTaskId(), e.getMessage());
 
                 // NACK with requeue=false → DLQ mein jaayega
                 channel.basicNack(deliveryTag, false, false);
-                log.error("💀 Task [ID: {}] DEAD after {} attempts - sent to DLQ",
-                        taskMessage.getTaskId(), currentAttempt);
+                log.error("💀 Task [ID: {}] DEAD after retries - sent to DLQ",
+                        taskMessage.getTaskId());
             }
 
         } catch (Exception ackException) {
@@ -140,9 +136,10 @@ public class EmailTaskConsumer {
     }
 
     private void setupMDC(TaskMessage msg, long deliveryTag) {
+        MDC.put("workerId", workerInstanceId);
         MDC.put("taskId", String.valueOf(msg.getTaskId()));
         MDC.put("correlationId", msg.getCorrelationId());
         MDC.put("deliveryTag", String.valueOf(deliveryTag));
-        MDC.put("attempt", String.valueOf(msg.getCurrentRetryCount()));
+        MDC.put("attempt", String.valueOf(msg.getRetryCount()));
     }
 }

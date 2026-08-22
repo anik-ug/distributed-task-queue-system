@@ -53,7 +53,7 @@ public class WorkerHealthController {
         stats.put("completed",  taskRepository.countByStatus(Task.TaskStatus.COMPLETED));
         stats.put("processing", taskRepository.countByStatus(Task.TaskStatus.PROCESSING));
         stats.put("failed",     taskRepository.countByStatus(Task.TaskStatus.FAILED));
-        stats.put("dead",       taskRepository.countByStatus(Task.TaskStatus.DEAD));
+        stats.put("deadLetter", taskRepository.countByStatus(Task.TaskStatus.DEAD_LETTER));
 
         Map<String, Object> response = new LinkedHashMap<>();
         response.put("status",    "UP");

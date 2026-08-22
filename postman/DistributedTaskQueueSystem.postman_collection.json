@@ -1,0 +1,195 @@
+{
+  "info": {
+    "_postman_id": "8e1b4f4f-2a44-4df6-8d6c-8f6b8c5d8d13",
+    "name": "Distributed Task Queue System",
+    "description": "Phase-by-phase Postman collection for the Distributed Task Queue System. Covers task submission, idempotency, status checks, worker health, task logs, and a rate-limit demo.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Producer - Create Email Task",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"type\": \"EMAIL\",\n  \"payload\": \"{\\\"to\\\":\\\"user@example.com\\\",\\\"subject\\\":\\\"Welcome to the queue system\\\"}\",\n  \"priority\": 8,\n  \"maxRetries\": 3,\n  \"idempotencyKey\": \"welcome-email-user-123\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/tasks",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "tasks"]
+        },
+        "description": "Submit a new EMAIL task. The same idempotencyKey should not create a duplicate task."
+      },
+      "response": []
+    },
+    {
+      "name": "Producer - Duplicate Email Task (Idempotency)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"type\": \"EMAIL\",\n  \"payload\": \"{\\\"to\\\":\\\"user@example.com\\\",\\\"subject\\\":\\\"Welcome to the queue system\\\"}\",\n  \"priority\": 8,\n  \"maxRetries\": 3,\n  \"idempotencyKey\": \"welcome-email-user-123\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/tasks",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "tasks"]
+        },
+        "description": "Re-submit the same request body to demonstrate idempotency. The API should return the existing task instead of creating a duplicate."
+      },
+      "response": []
+    },
+    {
+      "name": "Producer - Create Report Task",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"type\": \"REPORT\",\n  \"payload\": \"{\\\"reportType\\\":\\\"MONTHLY_SALES\\\",\\\"requestedBy\\\":\\\"demo-user\\\"}\",\n  \"priority\": 5,\n  \"maxRetries\": 3,\n  \"idempotencyKey\": \"report-monthly-sales-001\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/tasks",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "tasks"]
+        },
+        "description": "Submit a REPORT task to show a different queue path and worker processor."
+      },
+      "response": []
+    },
+    {
+      "name": "Producer - Create Notification Task",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"type\": \"NOTIFICATION\",\n  \"payload\": \"{\\\"userId\\\":\\\"user-42\\\",\\\"channel\\\":\\\"PUSH\\\",\\\"message\\\":\\\"Your task completed\\\"}\",\n  \"priority\": 2,\n  \"maxRetries\": 3,\n  \"idempotencyKey\": \"notification-user-42-001\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/tasks",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "tasks"]
+        },
+        "description": "Submit a NOTIFICATION task."
+      },
+      "response": []
+    },
+    {
+      "name": "Producer - Get Task By Id",
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "{{baseUrl}}/api/tasks/{{taskId}}",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "tasks", "{{taskId}}"]
+        },
+        "description": "Check the current status of a task. Replace taskId after creating a task."
+      },
+      "response": []
+    },
+    {
+      "name": "Producer - List All Tasks",
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "{{baseUrl}}/api/tasks",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "tasks"]
+        },
+        "description": "List all submitted tasks. Useful to show status progression after workers process messages."
+      },
+      "response": []
+    },
+    {
+      "name": "Worker - Health",
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "{{workerBaseUrl}}/api/worker/health",
+          "host": ["{{workerBaseUrl}}"],
+          "path": ["api", "worker", "health"]
+        },
+        "description": "Shows worker instance id and status counts. Useful when scaling with multiple workers."
+      },
+      "response": []
+    },
+    {
+      "name": "Worker - Task Logs",
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "{{workerBaseUrl}}/api/worker/tasks/{{taskId}}/logs",
+          "host": ["{{workerBaseUrl}}"],
+          "path": ["api", "worker", "tasks", "{{taskId}}", "logs"]
+        },
+        "description": "Inspect audit logs for a task, including processing attempts, failures, retries, and completion."
+      },
+      "response": []
+    },
+    {
+      "name": "Producer - Rate Limit Demo",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"type\": \"EMAIL\",\n  \"payload\": \"{\\\"to\\\":\\\"burst@example.com\\\",\\\"subject\\\":\\\"Burst test\\\"}\",\n  \"priority\": 1,\n  \"maxRetries\": 3,\n  \"idempotencyKey\": \"burst-test-{{burstKey}}\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/tasks",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "tasks"]
+        },
+        "description": "Use this request repeatedly to demonstrate the 429 response when the producer rate limit is exceeded."
+      },
+      "response": []
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080"
+    },
+    {
+      "key": "workerBaseUrl",
+      "value": "http://localhost:8081"
+    },
+    {
+      "key": "taskId",
+      "value": ""
+    },
+    {
+      "key": "burstKey",
+      "value": "001"
+    }
+  ]
+}
