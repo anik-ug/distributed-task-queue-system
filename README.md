@@ -2,237 +2,366 @@
 
 A production-style asynchronous task processing system built with **Java 17, Spring Boot, RabbitMQ, MySQL, Docker, and Maven**.
 
-## Portfolio Case Study
+The system accepts background jobs through REST APIs, persists task state in MySQL, publishes jobs to RabbitMQ, and processes them asynchronously using scalable worker services.
 
-This project demonstrates how a real backend team can build and scale a background job platform for workloads that should not run inside a synchronous HTTP request.
+## 🚀 Portfolio Case Study
 
-Instead of making clients wait for operations such as email delivery, report generation, or notification processing, the Producer Service accepts the request, stores the task in MySQL, and publishes a message to RabbitMQ. Worker services then consume and process the task asynchronously.
+Synchronous APIs are not ideal for slow or failure-prone operations such as sending emails, generating reports, or delivering notifications.
 
-The result is a realistic distributed system demonstrating **queue-based decoupling, asynchronous processing, manual acknowledgements, retries, dead-letter handling, worker scaling, Dockerized deployment, idempotency, rate limiting, and priority-based processing**.
+This project solves that problem using a producer-worker architecture:
 
-## Tech Stack
+- The **Producer Service** accepts and validates task requests.
+- **MySQL** stores task state, retry information, and audit logs.
+- **RabbitMQ** acts as the message broker and buffers background work.
+- **Worker Services** consume and process tasks asynchronously.
+- **Docker Compose** runs the complete distributed system locally.
 
-- Java 17
-- Spring Boot
-- RabbitMQ
-- MySQL
-- Docker and Docker Compose
-- Maven
-- Spring Data JPA / Hibernate
-- REST APIs
+The project also demonstrates production-oriented backend patterns including:
 
-## Architecture Summary
-
-- The Producer Service exposes REST APIs for task submission and status checks.
-- RabbitMQ buffers background work and routes messages to the appropriate queues.
-- Multiple Worker Service instances consume tasks concurrently.
-- MySQL stores task state, retry metadata, and audit logs.
-- Docker Compose orchestrates the complete stack locally.
-
-## What This Project Demonstrates
-
-- REST-based task submission through a Producer Service
-- Asynchronous processing through RabbitMQ
-- Multiple worker instances consuming from the same queue
-- Shared MySQL persistence for task state and audit logs
 - Manual message acknowledgements
-- Retry handling with backoff
-- Dead-letter queue handling
+- Retry mechanisms with exponential backoff
+- Dead-letter queues
 - Horizontal worker scaling
 - Idempotent task submission
 - API rate limiting
-- RabbitMQ priority queues
-- Dockerized local environment
-
-## How To Read This README
-
-The phases below follow the implementation order of the project:
-
-- Phase 1 covers the Producer Service and RabbitMQ publishing.
-- Phase 2 covers Worker Service consumption and task persistence.
-- Phase 3 covers multi-worker load balancing.
-- Phase 4 covers retries and dead-letter handling.
-- Phase 5 covers Dockerized deployment.
-- Phase 6 covers idempotency, rate limiting, and priority queues.
+- Priority-based message processing
+- Health checks
+- Audit logging
 
 ---
 
-# Phase 1: Producer Service
+## 🏗️ Architecture
 
-This phase builds the REST entry point for the system.
-
-Clients submit tasks to the Producer Service. The producer validates the request, saves the task in MySQL, and publishes a message to RabbitMQ.
-
-### What We Built
-
-- `POST /api/tasks` to submit EMAIL, REPORT, and NOTIFICATION jobs
-- DTO-based request validation
-- Clean validation error responses
-- Task persistence with `QUEUED` status in MySQL
-- UUID-based task identification
-- RabbitMQ publishing through a direct exchange
-- Routing keys for task-specific queues
-
-### Why It Is Needed
-
-- Separates the public API from the background processing layer.
-- Gives the client an immediate `202 Accepted` response instead of blocking until the task finishes.
-- Prevents slow background operations from blocking HTTP requests.
-- Persists the task before asynchronous processing begins.
-- Provides a reliable source of truth for task state.
-
-### How It Works Internally
-
-1. The controller receives a validated JSON request.
-2. The service creates a task with a UUID and `QUEUED` status.
-3. The task is persisted in MySQL.
-4. The producer publishes a compact task message to RabbitMQ.
-5. RabbitMQ routes the message to the correct queue using the routing key.
-
-### Interview Angle
-
-- Direct exchanges provide simple and predictable routing for task-specific queues.
-- The producer follows a thin-controller architecture with business logic in the service layer.
-- The architecture separates request handling from background processing.
-- This pattern is commonly used for email delivery, report generation, notifications, and background jobs.
+```text
+                     ┌─────────────────┐
+                     │     Client      │
+                     │  REST / Postman │
+                     └────────┬────────┘
+                              │
+                              ▼
+                  ┌──────────────────────┐
+                  │   Producer Service   │
+                  │     Spring Boot      │
+                  └──────────┬───────────┘
+                             │
+                ┌────────────┴────────────┐
+                │                         │
+                ▼                         ▼
+        ┌───────────────┐        ┌─────────────────┐
+        │     MySQL     │        │    RabbitMQ     │
+        │ Task State +  │        │ Exchange/Queues │
+        │  Audit Logs   │        └────────┬────────┘
+        └───────────────┘                 │
+                                          ▼
+                              ┌─────────────────────┐
+                              │    Worker Service   │
+                              │                     │
+                              │ ┌─────┐ ┌─────┐     │
+                              │ │ W1  │ │ W2  │ ... │
+                              │ └─────┘ └─────┘     │
+                              └──────────┬──────────┘
+                                         │
+                                         ▼
+                              ┌─────────────────────┐
+                              │ Retry / DLQ Flow    │
+                              └─────────────────────┘
+```
 
 ---
 
-# Phase 2: Worker Service
+## 🛠️ Tech Stack
 
-This phase adds the asynchronous processing layer.
+| Technology | Purpose |
+|---|---|
+| Java 17 | Backend development |
+| Spring Boot | REST APIs and application framework |
+| Spring Data JPA | Database persistence |
+| Hibernate | ORM |
+| RabbitMQ | Message broker |
+| MySQL | Task state and audit persistence |
+| Docker | Containerization |
+| Docker Compose | Local distributed environment |
+| Maven | Build and dependency management |
 
-Worker services listen to RabbitMQ queues, process tasks in the background, and update the shared MySQL state.
+---
 
-### What We Built
+## ✨ Key Features
 
-- `@RabbitListener` consumers for EMAIL, REPORT, and NOTIFICATION queues
-- Processor classes for different task types
-- Simulated processing delays and failure scenarios
+### Core Features
+
+- REST-based task submission
+- EMAIL, REPORT, and NOTIFICATION task types
+- Asynchronous task processing
+- RabbitMQ-based message routing
+- MySQL task persistence
+- Multiple worker instances
 - Manual message acknowledgements
-- Success and failure handling
-- Task status updates
-- Audit logs in MySQL
+- Task status tracking
+- Audit logging
 
-### Why It Is Needed
+### Reliability
 
-- Decouples slow work from the REST API.
-- Allows multiple workers to process tasks concurrently.
-- Improves throughput and resilience.
-- Provides persistent visibility into task progress and failures.
+- Retry mechanism
+- Exponential backoff
+- Dead-letter queue handling
+- Failure tracking
+- Manual ACK/NACK flow
+- Persistent task state
 
-### How It Works Internally
+### Production-Style Controls
 
-1. RabbitMQ delivers a queued task to an available worker.
-2. The worker marks the task as `PROCESSING`.
-3. The appropriate processor performs the task.
-4. If processing succeeds, the worker acknowledges the message.
-5. If processing fails, the worker records the failure and triggers the retry or DLQ flow.
-6. The task row and audit logs record the task lifecycle.
-
-### Interview Angle
-
-- RabbitMQ provides asynchronous communication and workload distribution.
-- Manual ACKs make message processing explicit.
-- Successful messages are acknowledged only after processing completes.
-- Failed messages can enter the retry or dead-letter flow.
-- Shared task state and audit logs make distributed failures easier to debug.
+- Idempotency keys
+- Fixed-window API rate limiting
+- RabbitMQ message priorities
+- Health check endpoints
+- Dockerized deployment
+- Horizontal worker scaling
 
 ---
 
-# Phase 3: Load Balancing Demo
+## 📌 Project Phases
 
-This phase demonstrates how RabbitMQ distributes work across multiple worker containers.
+The project was implemented incrementally:
 
-### How It Works
+- **Phase 1** — Producer Service
+- **Phase 2** — Worker Service
+- **Phase 3** — Multi-worker Load Balancing
+- **Phase 4** — Retry & Dead-Letter Queue
+- **Phase 5** — Dockerized Deployment
+- **Phase 6** — Idempotency, Rate Limiting & Priority Queues
 
-1. The producer accepts a task over REST and stores it in MySQL.
-2. The producer publishes the task to RabbitMQ.
-3. RabbitMQ delivers queued messages to available worker consumers.
-4. Each worker logs its own `workerId`.
-5. Multiple worker containers process tasks concurrently.
-6. With `prefetch-count: 1`, RabbitMQ limits the number of unacknowledged messages assigned to each worker, helping achieve fairer dispatch.
+---
 
-### Run the Demo
+# Phase 1 — Producer Service
 
-1. Start the stack:
+The Producer Service provides the REST entry point for task submission.
+
+## What We Built
+
+- `POST /api/tasks`
+- Request DTO validation
+- EMAIL, REPORT, and NOTIFICATION jobs
+- UUID-based task creation
+- MySQL persistence
+- `QUEUED` task status
+- RabbitMQ publishing
+- Direct exchange routing
+
+## Request Flow
+
+```text
+Client
+   │
+   ▼
+REST Controller
+   │
+   ▼
+Task Service
+   │
+   ├──────────────► MySQL
+   │                 │
+   │                 └── Task = QUEUED
+   │
+   └──────────────► RabbitMQ
+                         │
+                         ▼
+                       Queue
+```
+
+## Why It Matters
+
+Instead of keeping the HTTP request open while the task executes, the API quickly accepts the job and returns a response.
+
+This provides:
+
+- Lower API latency
+- Better scalability
+- Decoupling between API and workers
+- Persistent task tracking
+
+## Interview Talking Point
+
+The controller remains thin while the service layer contains the business logic. RabbitMQ provides asynchronous decoupling between request handling and background processing.
+
+---
+
+# Phase 2 — Worker Service
+
+The Worker Service processes tasks asynchronously from RabbitMQ.
+
+## What We Built
+
+- `@RabbitListener` consumers
+- EMAIL processor
+- REPORT processor
+- NOTIFICATION processor
+- Manual acknowledgements
+- Success/failure handling
+- Task status updates
+- Audit logs
+
+## Processing Flow
+
+```text
+RabbitMQ
+    │
+    ▼
+Worker
+    │
+    ▼
+PROCESSING
+    │
+    ▼
+Task Processor
+   / \
+  /   \
+Success Failure
+  │       │
+  ▼       ▼
+ ACK    Retry/DLQ
+```
+
+## Why It Matters
+
+Slow or failure-prone work is removed from the synchronous HTTP request path.
+
+Multiple workers can process tasks concurrently, improving throughput and resilience.
+
+## Interview Talking Point
+
+Manual acknowledgements make message processing explicit. A successful task is ACKed, while failed tasks can enter the retry or dead-letter flow.
+
+---
+
+# Phase 3 — Load Balancing
+
+This phase demonstrates horizontal worker scaling.
+
+RabbitMQ distributes messages from the same queue across multiple consumers.
+
+## Demo
+
+### Start the system
 
 ```bash
 docker compose up --build -d
 ```
 
-2. Scale workers to three instances:
+### Scale the workers
 
 ```bash
 docker compose up --scale task-worker=3 -d
 ```
 
-3. Submit a burst of demo tasks:
+### Run the load-balancing demo
 
 ```bash
 chmod +x scripts/phase3-load-balancing-demo.sh
 ./scripts/phase3-load-balancing-demo.sh
 ```
 
-4. Watch worker logs:
+### Watch worker logs
 
 ```bash
 docker compose logs -f task-worker
 ```
 
-### What to Look For
+## What to Observe
 
-- Different `workerId` values in the logs
-- Tasks being processed by different worker containers
-- Concurrent task processing
-- Improved throughput compared with a single worker
+Each worker logs its own `workerId`.
+
+You should see tasks being processed by different worker containers.
+
+With:
+
+```yaml
+prefetch-count: 1
+```
+
+RabbitMQ limits each worker to one unacknowledged message at a time, helping achieve fairer dispatch.
 
 ---
 
-# Phase 4: Retry and DLQ
+# Phase 4 — Retry & Dead-Letter Queue
 
 Failed tasks are not immediately requeued.
 
-Instead, retryable failures are republished to a dedicated retry exchange. The retry queue uses message TTL and dead-lettering to delay the next processing attempt.
+Instead, retryable failures are published to a dedicated retry exchange and retry queue.
 
-This provides delayed retries without requiring RabbitMQ's delayed-message plugin.
+The retry queue uses **message TTL + dead-lettering** to delay the next processing attempt.
 
-### Failure Flow
+## Failure Flow
 
-1. A worker throws an exception while processing a task.
-2. The worker records the failure in MySQL and `task_logs`.
-3. If retries remain, the worker republishes the task to the retry exchange.
-4. The retry message waits in the retry queue until its TTL expires.
-5. RabbitMQ routes the expired message back to the main exchange.
-6. The message is routed back to the original task queue.
-7. If retries are exhausted, the message is sent to the DLQ.
-8. The task status becomes `DEAD_LETTER`.
+```text
+                 ┌──────────────┐
+                 │    Worker    │
+                 └──────┬───────┘
+                        │
+                     Failure
+                        │
+                        ▼
+                ┌───────────────┐
+                │ Retry Exchange│
+                └───────┬───────┘
+                        │
+                        ▼
+                ┌───────────────┐
+                │   Retry Queue │
+                │      TTL      │
+                └───────┬───────┘
+                        │
+                     Expired
+                        │
+                        ▼
+                ┌───────────────┐
+                │ Main Exchange │
+                └───────┬───────┘
+                        │
+                        ▼
+                    Main Queue
+```
 
-### Retry Configuration
+If the maximum retry count is exhausted:
 
-The retry delay is calculated using configuration such as:
+```text
+Worker
+  │
+  ▼
+Failure
+  │
+  ▼
+Retries Remaining?
+  │
+ ┌┴─────────┐
+ │          │
+Yes         No
+ │          │
+ ▼          ▼
+Retry       DLQ
+           │
+           ▼
+      DEAD_LETTER
+```
 
-- `initial-delay-ms`
-- `multiplier`
-- Maximum retry count
+## Why Delayed Retry Is Better Than Immediate Requeue
 
-This provides an exponential backoff strategy for retryable failures.
+Immediate requeue can create a hot retry loop where the same failing task repeatedly consumes worker resources.
 
-### Why This Is Better Than Immediate Requeue
+Delayed retries:
 
-- Avoids hot-loop retries that continuously consume worker resources.
-- Gives downstream dependencies time to recover.
-- Reduces unnecessary load on the system.
-- Preserves failure history in MySQL and application logs.
-- Provides predictable retry behavior.
+- Reduce pressure on workers
+- Give dependencies time to recover
+- Avoid tight retry loops
+- Preserve failure history
+- Provide predictable retry behavior
 
-### What to Demo
+## Demo
 
-- Run one worker instance.
-- Submit several tasks using the built-in failure scenarios.
-- Watch the worker logs for retry and failure events.
-- Open RabbitMQ Management UI.
-- Inspect the retry queues and DLQ depth.
+Submit tasks using the built-in failure scenarios and monitor:
+
+```bash
+docker compose logs -f task-worker
+```
 
 Look for events such as:
 
@@ -242,18 +371,26 @@ RETRY_SCHEDULED
 DEAD_LETTERED
 ```
 
+RabbitMQ Management UI can also be used to inspect retry queues and DLQ depth.
+
 ---
 
-# Phase 5: Dockerized Stack
+# Phase 5 — Dockerized Deployment
 
-The entire system runs with Docker Compose:
+The complete system runs through Docker Compose.
 
-- MySQL
-- RabbitMQ
-- Producer Service
-- Worker Service(s)
+## Components
 
-### Start Everything
+```text
+Docker Compose
+│
+├── MySQL
+├── RabbitMQ
+├── Producer Service
+└── Worker Service(s)
+```
+
+## Start the Stack
 
 ```bash
 chmod +x scripts/phase5-up.sh
@@ -262,76 +399,51 @@ chmod +x scripts/phase5-up.sh
 
 By default, the script starts three worker replicas.
 
-To change the number of worker replicas:
+To change the number:
 
 ```bash
 WORKER_REPLICAS=5 ./scripts/phase5-up.sh
 ```
 
-### What Docker Compose Does
-
-- Starts MySQL and initializes the schema from `init.sql`.
-- Starts RabbitMQ with the Management UI.
-- Builds the Producer and Worker images from their Dockerfiles.
-- Waits for healthy dependencies before starting application services.
-- Allows worker services to scale horizontally.
-- Provides a reproducible local development environment.
-
-### Useful Commands
-
-View running containers:
+## Useful Commands
 
 ```bash
 docker compose ps
 ```
 
-View Producer logs:
-
 ```bash
 docker compose logs -f task-producer
 ```
-
-View Worker logs:
 
 ```bash
 docker compose logs -f task-worker
 ```
 
-Stop the stack:
-
 ```bash
 docker compose down
 ```
 
-Scale workers:
+## Docker Compose Responsibilities
 
-```bash
-docker compose up --scale task-worker=5 -d
-```
-
-### Why This Matters
-
-Docker Compose makes the entire distributed system reproducible.
-
-Developers can start MySQL, RabbitMQ, the Producer Service, and multiple Worker Services without manually installing and configuring each dependency.
-
-The same containerized structure also provides a foundation for CI/CD and production-style deployments.
+- Starts MySQL
+- Initializes the database schema
+- Starts RabbitMQ with Management UI
+- Builds producer and worker images
+- Waits for healthy dependencies
+- Runs multiple worker containers
+- Provides a reproducible local environment
 
 ---
 
-# Phase 6: Advanced Backend Engineering
+# Phase 6 — Advanced Backend Engineering
 
-The Producer Service includes three production-style controls commonly used in distributed backend systems:
-
-1. Idempotency
-2. Rate Limiting
-3. Priority Queues
+The final phase adds production-style controls around task submission.
 
 ## Idempotency
 
-Each task request can include an `idempotencyKey`.
+Each task can contain an `idempotencyKey`.
 
-If the same key is submitted again, the API returns the existing task instead of creating a duplicate task or publishing another message.
+If the same key is submitted again, the existing task is returned instead of creating another task.
 
 ### Example
 
@@ -339,13 +451,11 @@ If the same key is submitted again, the API returns the existing task instead of
 {
   "type": "EMAIL",
   "payload": "{\"to\":\"user@example.com\",\"subject\":\"Welcome\"}",
-  "priority": 8,
-  "maxRetries": 3,
   "idempotencyKey": "welcome-email-user-123"
 }
 ```
 
-### Why Idempotency Matters
+## Why Idempotency Matters
 
 Clients may retry requests because of:
 
@@ -353,9 +463,8 @@ Clients may retry requests because of:
 - Request timeouts
 - Frontend retries
 - Mobile connectivity issues
-- Temporary server errors
 
-Without idempotency, the same logical request could produce duplicate side effects.
+Without idempotency, the same operation could be executed multiple times.
 
 For example:
 
@@ -364,7 +473,7 @@ Client
   │
   ├── Request ───────► Producer
   │
-  │     Network Timeout
+  │     Network timeout
   │
   └── Retry ─────────► Producer
 ```
@@ -373,17 +482,17 @@ The idempotency key allows the backend to recognize both requests as the same lo
 
 ---
 
-# Rate Limiting
+## Rate Limiting
 
-The Producer Service applies a simple fixed-window rate limit based on client IP.
+The Producer applies a fixed-window rate limit based on client IP.
 
-When the configured limit is exceeded, the API returns:
+When the limit is exceeded, the API returns:
 
 ```http
 429 Too Many Requests
 ```
 
-### Example Response
+### Example
 
 ```json
 {
@@ -395,41 +504,35 @@ When the configured limit is exceeded, the API returns:
 }
 ```
 
-### Why Rate Limiting Matters
+## Why Rate Limiting Matters
 
-Rate limiting:
-
-- Protects the REST API from accidental traffic bursts.
-- Prevents noisy clients from overwhelming the Producer Service.
-- Helps maintain predictable system performance.
-- Provides clients with a clear `429 Too Many Requests` response.
+Rate limiting prevents a single client from generating excessive traffic and protects the producer from accidental bursts.
 
 ---
 
-# Priority Queues
+## Priority Queues
 
-RabbitMQ message priorities allow higher-priority tasks to be processed before lower-priority tasks that are waiting in the queue.
+RabbitMQ message priorities allow urgent tasks to be processed before lower-priority tasks that are waiting in the queue.
 
-The Producer Service sets the RabbitMQ message priority using the task's `priority` field.
+The producer sets the message priority using the task's `priority` field.
 
 ### Example
 
 ```json
 {
   "type": "REPORT",
-  "payload": "{\"reportId\":\"monthly-sales\"}",
   "priority": 8,
   "maxRetries": 3
 }
 ```
 
-A higher priority gives the task preference while it is waiting in the queue.
+A higher priority value means the task receives higher processing preference while waiting in the queue.
 
 ---
 
-# API Examples
+# 🔌 API Examples
 
-## Create a Task
+## Submit a Task
 
 ```bash
 curl -X POST http://localhost:8080/api/tasks \
@@ -443,33 +546,15 @@ curl -X POST http://localhost:8080/api/tasks \
   }'
 ```
 
-## Duplicate Submission
-
-Submitting the same request with the same `idempotencyKey` returns the existing task instead of creating a duplicate task.
-
 ## Check Task Status
 
 ```bash
 curl http://localhost:8080/api/tasks/{taskId}
 ```
 
-## Example Rate-Limit Response
-
-```json
-{
-  "timestamp": "2026-08-22T12:00:00",
-  "status": 429,
-  "error": "Rate Limit Exceeded",
-  "message": "Too many requests. Retry after 60 seconds.",
-  "retryAfterSeconds": 60
-}
-```
-
 ---
 
-# Postman Collection
-
-The project includes a Postman collection and environment for testing the APIs.
+# 📮 Postman Collection
 
 Import the following files into Postman:
 
@@ -481,75 +566,25 @@ postman/
 
 The collection includes:
 
-- Task submission for EMAIL
-- Task submission for REPORT
-- Task submission for NOTIFICATION
-- Idempotency duplicate submission
+- EMAIL task submission
+- REPORT task submission
+- NOTIFICATION task submission
+- Idempotency duplicate request
 - Worker health check
 - Task log inspection
 - Rate-limit burst demo
 
 ---
 
-## Project Structure
+# 🧪 Testing the System
 
-```text
-distributed-task-queue-system/
-│
-├── task-producer/
-│   ├── src/
-│   │   ├── controller/
-│   │   ├── service/
-│   │   ├── repository/
-│   │   ├── entity/
-│   │   ├── dto/
-│   │   ├── config/
-│   │   ├── exception/
-│   │   └── ...
-│   ├── Dockerfile
-│   └── pom.xml
-│
-├── task-worker/
-│   ├── src/
-│   │   ├── consumer/
-│   │   ├── processor/
-│   │   ├── service/
-│   │   ├── repository/
-│   │   ├── entity/
-│   │   ├── config/
-│   │   └── ...
-│   ├── Dockerfile
-│   └── pom.xml
-│
-├── scripts/
-│   ├── phase3-load-balancing-demo.sh
-│   └── phase5-up.sh
-│
-├── postman/
-│   ├── DistributedTaskQueueSystem.postman_collection.json
-│   └── DistributedTaskQueueSystem.postman_environment.json
-│
-├── docker-compose.yml
-├── init.sql
-├── pom.xml
-└── README.md
-
-```
-# End-to-End Flow
-
-A typical task moves through the system as follows:
+A typical end-to-end test looks like:
 
 ```text
 POST /api/tasks
        │
        ▼
-Request Validation
-       │
-       ▼
 Task persisted in MySQL
-       │
-       ▼
-Task Status = QUEUED
        │
        ▼
 Published to RabbitMQ
@@ -558,56 +593,44 @@ Published to RabbitMQ
 Worker consumes message
        │
        ▼
-Task Status = PROCESSING
+Task → PROCESSING
        │
        ▼
 Processor executes task
        │
-    ┌──┴────┐
-    │       │
- Success   Failure
-    │       │
-    ▼       ▼
-   ACK     Retry
-            │
-            ▼
-       Retry Queue
-            │
-            ▼
-       Main Queue
-            │
-       ┌────┴────┐
-       │         │
-   Success      DLQ
-                 │
-                 ▼
-          DEAD_LETTER
+    ┌──┴──┐
+    │     │
+ Success Failure
+    │     │
+    ▼     ▼
+   ACK   Retry
+          │
+          ▼
+       Eventually
+        ┌───┴───┐
+        │       │
+      Success   DLQ
 ```
 
 ---
 
-# Key Engineering Concepts Demonstrated
+# 💡 Key Engineering Concepts Demonstrated
 
 This project demonstrates practical backend engineering concepts including:
 
 - REST API design
 - DTO validation
 - Layered architecture
-- Thin controllers
-- Service-layer business logic
 - Spring Boot
 - Spring Data JPA
 - Hibernate
 - MySQL persistence
-- RabbitMQ exchanges
-- RabbitMQ queues
+- RabbitMQ exchanges and queues
 - Routing keys
 - Manual message acknowledgements
 - Consumer concurrency
 - Fair dispatch
-- Asynchronous processing
-- Retry mechanisms
-- Exponential backoff
+- Retry with exponential backoff
 - Dead-letter queues
 - Idempotency
 - Rate limiting
@@ -616,35 +639,36 @@ This project demonstrates practical backend engineering concepts including:
 - Health checks
 - Docker
 - Docker Compose
-- Horizontal worker scaling
+- Horizontal scaling
+- Asynchronous processing
 - Event-driven architecture
 
 ---
 
-
-
-# Project Highlights
+# 📊 Project Highlights
 
 | Capability | Implementation |
 |---|---|
 | API Layer | Spring Boot REST APIs |
 | Persistence | MySQL + JPA/Hibernate |
 | Messaging | RabbitMQ |
-| Processing | Asynchronous Workers |
-| Scaling | Multiple Worker Containers |
-| Reliability | Manual ACK + Retry |
-| Failure Handling | Dead-Letter Queue |
-| Retry Strategy | TTL + Dead-Lettering |
-| Duplicate Protection | Idempotency Keys |
-| API Protection | IP-Based Rate Limiting |
-| Task Prioritization | RabbitMQ Priority Queues |
+| Processing | Asynchronous workers |
+| Scaling | Multiple worker containers |
+| Reliability | Manual ACK + retry |
+| Failure Handling | DLQ |
+| Retry Strategy | TTL + dead-lettering |
+| Duplicate Protection | Idempotency keys |
+| API Protection | Rate limiting |
+| Task Prioritization | RabbitMQ priority queues |
 | Deployment | Docker Compose |
-| Observability | Task Status + Audit Logs |
+| Observability | Task status + audit logs |
 
 ---
 
-# Repository
+# 🔗 Repository
 
-[GitHub Repository](https://github.com/anik-ug/distributed-task-queue-system)
+**GitHub:**  
+https://github.com/anik-ug/distributed-task-queue-system
 
 ---
+
